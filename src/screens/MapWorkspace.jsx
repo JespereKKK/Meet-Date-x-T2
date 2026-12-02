@@ -206,16 +206,25 @@ export default function MapWorkspace({
 
   const featuredPerson = placedDating[0]?.person || datingProfiles[0]
 
-  // Подсветка активных сот (для режима Афиша — градиент массовости под каждой иконкой)
+  // Подсветка активных сот (для режима Афиша — градиент массовости под каждой иконкой;
+  // для Друзей и Знакомств — мягкая подсветка выбранной ячейки)
   const activeHexMap = useMemo(() => {
     const map = new Map()
     if (mode === 'afisha') {
       for (const item of placedEvents) {
-        if (item.cell) map.set(item.cell.key, item.event)
+        if (item.cell) map.set(item.cell.key, { kind: 'event', crowdLevel: item.event.crowdLevel, item: item.event })
+      }
+    } else if (mode === 'friends') {
+      for (const item of placedFriends) {
+        if (item.cell) map.set(item.cell.key, { kind: 'friend', item: item.friend })
+      }
+    } else if (mode === 'dating') {
+      for (const item of placedDating) {
+        if (item.cell) map.set(item.cell.key, { kind: 'dating', item: item.person })
       }
     }
     return map
-  }, [mode, placedEvents])
+  }, [mode, placedEvents, placedFriends, placedDating])
 
   // Точка «Моё местоположение» (в центре экрана, если не занята)
   const mePosition = useMemo(() => {
@@ -227,7 +236,7 @@ export default function MapWorkspace({
       ref={containerRef}
       className="relative w-full h-full bg-[#0B0B0D] text-white overflow-hidden select-none"
     >
-      {/* Слой 1: Стилизованная тёмная карта любого города (векторная подложка из Figma) */}
+      {/* Слой 1: Стилизованная тёмная карта любого города (улицы, кварталы, парки, река) */}
       <svg
         className="absolute inset-0 w-full h-full pointer-events-none"
         viewBox="0 0 390 844"
@@ -235,6 +244,21 @@ export default function MapWorkspace({
         aria-hidden="true"
       >
         <rect width="390" height="844" fill="#0B0B0D" />
+        {/* Городские кварталы (лёгкая геометрия застройки) */}
+        <g fill="#111115">
+          <rect x="18" y="96" width="54" height="48" rx="8" />
+          <rect x="86" y="88" width="42" height="54" rx="8" />
+          <rect x="155" y="180" width="66" height="58" rx="10" />
+          <rect x="242" y="168" width="56" height="62" rx="10" />
+          <rect x="315" y="156" width="58" height="54" rx="8" />
+          <rect x="28" y="330" width="68" height="58" rx="10" />
+          <rect x="115" y="325" width="58" height="50" rx="10" />
+          <rect x="245" y="315" width="70" height="54" rx="10" />
+          <rect x="148" y="482" width="76" height="54" rx="10" />
+          <rect x="262" y="472" width="64" height="58" rx="10" />
+          <rect x="35" y="655" width="74" height="54" rx="10" />
+          <rect x="128" y="650" width="60" height="52" rx="10" />
+        </g>
         {/* Парки и зелёные зоны */}
         <rect x="210" y="600" width="130" height="90" rx="18" fill="#0F1A12" />
         <rect x="20" y="220" width="90" height="70" rx="14" fill="#0F1A12" />
@@ -248,14 +272,22 @@ export default function MapWorkspace({
           strokeLinecap="round"
           fill="none"
         />
+        <path
+          d="M-40 430C60 380 140 470 230 420C320 370 350 350 440 380"
+          stroke="#13253B"
+          strokeWidth="12"
+          strokeLinecap="round"
+          fill="none"
+          opacity="0.45"
+        />
         {/* Второстепенные улицы */}
         <path
-          d="M-20 320L420 290M-20 720L420 680M60 -20L30 880M370 -20L395 880M-20 70L420 40M200 300L420 250M-20 640L180 630M220 120L240 860M-20 800L420 770M90 300L110 560M-20 220L420 190"
+          d="M-20 320L420 290M-20 720L420 680M60 -20L30 880M370 -20L395 880M-20 70L420 40M200 300L420 250M-20 640L180 630M220 120L240 860M-20 800L420 770M90 300L110 560M-20 220L420 190M-20 495L420 465"
           stroke="#161619"
           strokeWidth="5"
           fill="none"
         />
-        {/* Крупные магистрали */}
+        {/* Крупные магистрали и мосты */}
         <path
           d="M-20 170L420 120M-20 560C120 540 260 600 420 540M130 -20L180 880M300 -20L250 880"
           stroke="#1E1E23"
@@ -263,6 +295,9 @@ export default function MapWorkspace({
           strokeLinecap="round"
           fill="none"
         />
+        {/* Кольцевые развязки */}
+        <circle cx="152" cy="148" r="16" fill="#0B0B0D" stroke="#1E1E23" strokeWidth="8" />
+        <circle cx="272" cy="560" r="14" fill="#0B0B0D" stroke="#1E1E23" strokeWidth="7" />
       </svg>
 
       {/* Слой 2: Градиентное тепловое свечение под массовыми событиями / знакомствами */}
@@ -312,24 +347,76 @@ export default function MapWorkspace({
         height={hexGrid.height}
         aria-hidden="true"
       >
+        <defs>
+          <radialGradient id="hex-grad-high" cx="50%" cy="50%" r="65%">
+            <stop offset="0%" stopColor="#FF3495" stopOpacity="0.52" />
+            <stop offset="65%" stopColor="#6A1BFF" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#6A1BFF" stopOpacity="0.08" />
+          </radialGradient>
+          <radialGradient id="hex-grad-medium" cx="50%" cy="50%" r="65%">
+            <stop offset="0%" stopColor="#FF8A3D" stopOpacity="0.48" />
+            <stop offset="65%" stopColor="#FF3495" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="#FF3495" stopOpacity="0.06" />
+          </radialGradient>
+          <radialGradient id="hex-grad-moderate" cx="50%" cy="50%" r="65%">
+            <stop offset="0%" stopColor="#00BFFF" stopOpacity="0.44" />
+            <stop offset="65%" stopColor="#1B2BFF" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="#1B2BFF" stopOpacity="0.06" />
+          </radialGradient>
+          <radialGradient id="hex-grad-low" cx="50%" cy="50%" r="65%">
+            <stop offset="0%" stopColor="#A7FC00" stopOpacity="0.4" />
+            <stop offset="65%" stopColor="#00A37A" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="#00A37A" stopOpacity="0.05" />
+          </radialGradient>
+          <radialGradient id="hex-grad-person" cx="50%" cy="50%" r="65%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#FF3495" stopOpacity="0.04" />
+          </radialGradient>
+        </defs>
+
         {hexGrid.cells.map((cell) => {
-          const activeEvent = activeHexMap.get(cell.key)
+          const active = activeHexMap.get(cell.key)
+          let fill = 'rgba(255, 255, 255, 0.012)'
+          let stroke = 'rgba(255, 255, 255, 0.1)'
+          let strokeWidth = 0.95
+
+          if (active?.kind === 'event') {
+            fill = `url(#hex-grad-${active.crowdLevel})`
+            stroke = active.item.hexStroke
+            strokeWidth = 1.7
+          } else if (active?.kind === 'friend') {
+            fill = 'url(#hex-grad-person)'
+            stroke = 'rgba(0, 191, 255, 0.45)'
+            strokeWidth = 1.3
+          } else if (active?.kind === 'dating') {
+            fill = 'url(#hex-grad-person)'
+            stroke = 'rgba(255, 52, 149, 0.48)'
+            strokeWidth = 1.3
+          }
+
           return (
             <g key={cell.key}>
               <polygon
                 points={cell.points}
-                fill={activeEvent ? activeEvent.hexFill : 'rgba(255, 255, 255, 0.015)'}
-                stroke={activeEvent ? activeEvent.hexStroke : 'rgba(255, 255, 255, 0.085)'}
-                strokeWidth={activeEvent ? 1.6 : 0.9}
+                fill={fill}
+                stroke={stroke}
+                strokeWidth={strokeWidth}
               />
-              {/* Микро-индикатор базовой ячейки связи в пустых сотах */}
-              {!activeEvent && (
-                <circle
-                  cx={cell.cx}
-                  cy={cell.cy}
-                  r="1.4"
-                  fill="rgba(255, 255, 255, 0.14)"
-                />
+              {/* Микро-иконка вышки/сигнала внутри пустых сот (как соты сотовой связи) */}
+              {!active && (
+                <g
+                  transform={`translate(${cell.cx}, ${cell.cy})`}
+                  opacity="0.16"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.05"
+                  strokeLinecap="round"
+                  fill="none"
+                >
+                  <circle cx="0" cy="-2.5" r="1.4" fill="#FFFFFF" stroke="none" />
+                  <path d="M-2.8 5.5 L0 -1.5 L2.8 5.5" />
+                  <path d="M-4.6 -0.8 A5 5 0 0 1 -4.6 -4.5" />
+                  <path d="M4.6 -0.8 A5 5 0 0 0 4.6 -4.5" />
+                </g>
               )}
             </g>
           )
