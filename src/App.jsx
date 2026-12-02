@@ -21,8 +21,8 @@ function buildInitialChats(session) {
     {
       id: 'chat-hackathon',
       isEventChat: true,
-      name: hack ? hack.shortTitle : 'Кейс-чемпионат Т2',
-      subtitle: 'Томск · Усова, 7, стр. 6',
+      name: hack ? hack.shortTitle : 'Кейс-хакатон Т2',
+      subtitle: 'Томск · ул. Белинского, 51',
       initial: 'Т2',
       gradient: 'linear-gradient(135deg, #FF3495, #6A1BFF)',
       messages: [
@@ -448,9 +448,9 @@ export default function App() {
         {/* Основная область экранов */}
         <div className="relative flex-1 min-h-0 w-full">{renderScreen()}</div>
 
-        {/* Тост-уведомление в верхней зоне / Dynamic Island (не перекрывает контент экранов) */}
+        {/* Тост-уведомление: на ПК в зоне Dynamic Island, на телефоне в свободной зоне под верхними фильтрами */}
         {toast && (
-          <div className="pointer-events-none absolute top-2 sm:top-1.5 inset-x-4 z-50 flex justify-center">
+          <div className="pointer-events-none absolute top-[120px] sm:top-1.5 inset-x-4 z-50 flex justify-center">
             <div className="px-3.5 py-1.5 rounded-full bg-[#141416]/95 backdrop-blur-md border border-[#FF3495]/70 text-[11px] font-medium text-white shadow-2xl text-center">
               {toast}
             </div>

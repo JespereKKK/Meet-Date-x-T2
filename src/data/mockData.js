@@ -1,7 +1,13 @@
 import annaPhoto from '../assets/jury/anna-zhdanova.jpg'
 import alexPhoto from '../assets/jury/alexander-krasnykh.jpg'
 
-// Единый контракт данных и генератор рандомных объектов для Meet&Date × t2
+// Единый контракт данных и реальные координаты Томска (район Усова — Белинского — Кирова)
+
+export const TOMSK_CENTER = {
+  lat: 56.4644,
+  lng: 84.9558,
+  zoom: 14.5,
+}
 
 export const CROWD_STYLES = {
   high: {
@@ -10,7 +16,7 @@ export const CROWD_STYLES = {
     gradient: 'linear-gradient(135deg, #FF3495 0%, #6A1BFF 100%)',
     glow: 'rgba(255, 52, 149, 0.58)',
     hexFill: 'rgba(255, 52, 149, 0.24)',
-    hexStroke: 'rgba(255, 52, 149, 0.8)',
+    hexStroke: 'rgba(255, 52, 149, 0.85)',
   },
   medium: {
     label: 'Выше среднего',
@@ -18,7 +24,7 @@ export const CROWD_STYLES = {
     gradient: 'linear-gradient(135deg, #FF8A3D 0%, #FF3495 100%)',
     glow: 'rgba(255, 138, 61, 0.52)',
     hexFill: 'rgba(255, 138, 61, 0.22)',
-    hexStroke: 'rgba(255, 138, 61, 0.76)',
+    hexStroke: 'rgba(255, 138, 61, 0.78)',
   },
   moderate: {
     label: 'Средняя',
@@ -26,7 +32,7 @@ export const CROWD_STYLES = {
     gradient: 'linear-gradient(135deg, #00BFFF 0%, #1B2BFF 100%)',
     glow: 'rgba(0, 191, 255, 0.48)',
     hexFill: 'rgba(0, 191, 255, 0.2)',
-    hexStroke: 'rgba(0, 191, 255, 0.7)',
+    hexStroke: 'rgba(0, 191, 255, 0.75)',
   },
   low: {
     label: 'Камерная',
@@ -34,14 +40,14 @@ export const CROWD_STYLES = {
     gradient: 'linear-gradient(135deg, #A7FC00 0%, #00A37A 100%)',
     glow: 'rgba(167, 252, 0, 0.42)',
     hexFill: 'rgba(167, 252, 0, 0.18)',
-    hexStroke: 'rgba(167, 252, 0, 0.65)',
+    hexStroke: 'rgba(167, 252, 0, 0.7)',
   },
 }
 
 export function pluralize(n, forms) {
   const abs = Math.abs(n) % 100
   const mod = abs % 10
-  if (abs > 10 && abs < 20) return forms[2]
+  if (abs > 10 && mod > 0 && abs < 20) return forms[2]
   if (mod > 1 && mod < 5) return forms[1]
   if (mod === 1) return forms[0]
   return forms[2]
@@ -66,14 +72,14 @@ export const JURY_PARTICIPANTS = [
     shortName: 'Анна',
     age: 'Жюри',
     role: 'Руководитель отделения, Бизнес-школа ТПУ',
-    distance: 'На площадке ТПУ',
+    distance: 'Бизнес-инкубатор ТПУ',
     initial: 'А',
     photo: annaPhoto,
     gradient: 'linear-gradient(135deg, #FF8A3D 0%, #FF3495 100%)',
     eventId: 'ev-hackathon',
     eventTitle: 'Кейс-чемпионат Т2',
     eventFullTitle: 'Кейс-чемпионат ООО «Т2 Мобайл»',
-    eventPlace: 'Бизнес-школа ТПУ · ул. Усова, 7, стр. 6',
+    eventPlace: 'Бизнес-инкубатор ТПУ · ул. Белинского, 51',
     eventTime: 'сегодня, 14:00',
     arrivalTime: 'на защите кейсов',
     bio: 'Руководитель отделения управления бизнесом и инновациями Бизнес-школы ТПУ. Член жюри кейс-чемпионата: оцениваю исследование аудитории, человекоцентричность и продуктовую логику.',
@@ -92,7 +98,9 @@ export const JURY_PARTICIPANTS = [
     lastActive: 'на площадке',
     sharedEvents: 4,
     sharedFriends: 8,
-    phone: '+7 9•• •••-07-06',
+    phone: '+7 9•• •••-51-00',
+    lat: 56.4639,
+    lng: 84.9565,
   },
   {
     id: 'jury-alex',
@@ -101,17 +109,17 @@ export const JURY_PARTICIPANTS = [
     shortName: 'Александр',
     age: 'Жюри',
     role: 'Директор филиала Т2 в Томской области',
-    distance: 'На площадке ТПУ',
+    distance: 'Бизнес-инкубатор ТПУ',
     initial: 'А',
     photo: alexPhoto,
     gradient: 'linear-gradient(135deg, #FF3495 0%, #6A1BFF 100%)',
     eventId: 'ev-hackathon',
     eventTitle: 'Кейс-чемпионат Т2',
     eventFullTitle: 'Кейс-чемпионат ООО «Т2 Мобайл»',
-    eventPlace: 'Бизнес-школа ТПУ · ул. Усова, 7, стр. 6',
+    eventPlace: 'Бизнес-инкубатор ТПУ · ул. Белинского, 51',
     eventTime: 'сегодня, 14:00',
     arrivalTime: 'на защите кейсов',
-    bio: 'Директор Томского филиала ООО «Т2 Мобайл». Член жюри кейс-чемпионата: смотрю на реалистичность запуска, интеграцию в экосистему t2 и пользу для жителей Томска.',
+    bio: 'Директор Томского филиала ООО «Т2 Мобайл». Член жюри кейс-чемпионата: смотрю на реалистичность запуска, интеграцию в экосистему t2 и бизнес-ценность для Томска.',
     tags: ['Жюри', 'Директор Т2 Томск', 'Другие правила', 'Телеком'],
     prompts: [
       {
@@ -120,7 +128,7 @@ export const JURY_PARTICIPANTS = [
       },
       {
         q: 'Что цепляет на защите',
-        a: 'Когда команда приносит не просто слайды, а рабочий прототип с реальной экономикой.',
+        a: 'Когда команда приносит не просто слайды, а рабочий прототип с живой картой.',
       },
     ],
     matchScore: 99,
@@ -128,202 +136,160 @@ export const JURY_PARTICIPANTS = [
     sharedEvents: 5,
     sharedFriends: 12,
     phone: '+7 9•• •••-02-02',
+    lat: 56.4632,
+    lng: 84.9578,
   },
 ]
 
 const HACKATHON_EVENT = {
   id: 'ev-hackathon',
   isHackathon: true,
-  shortTitle: 'Кейс-чемпионат',
+  shortTitle: 'Кейс-хакатон',
   carouselTitle: 'Кейс-чемпионат «Т2 Мобайл»',
   title: 'Кейс-чемпионат ООО «Т2 Мобайл»',
-  heroTop: 'КЕЙС',
+  heroTop: 'КЕЙС-ХАКАТОН',
   heroBottom: 'Т2 × ТПУ',
-  lineup: 'GEN Z CHOICE · 2 ЭТАП · ТПУ',
-  place: 'Бизнес-школа ТПУ',
-  address: 'Томск, ул. Усова, 7, стр. 6',
+  lineup: 'GEN Z CHOICE · 2 ЭТАП · БИЗНЕС-ИНКУБАТОР ТПУ',
+  place: 'Бизнес-инкубатор ТПУ',
+  address: 'ул. Белинского, 51',
   time: 'Сегодня, 14:00',
   carouselTime: 'СЕГОДНЯ · 14:00',
   ageLimit: '16+',
   iconType: 'trophy',
   vibe: 'Другие правила. Новый уровень',
   description:
-    'Защита решений 2-го этапа кейс-чемпионата ООО «Т2 Мобайл» на площадке Бизнес-школы ТПУ. Студенческие команды представляют цифровые продукты для поколения Z.',
+    'Защита решений 2-го этапа кейс-чемпионата ООО «Т2 Мобайл» в Бизнес-инкубаторе ТПУ (перекрёсток Усова и Белинского). Команды представляют продукты для поколения Z.',
   dressCode: 'Smart casual / мерч команды',
   price: 'Участники и гости',
-  venueNote: 'Томск, ул. Усова, д. 7, стр. 6 (Учебный корпус ТПУ № 7)',
+  venueNote: 'Томск, ул. Белинского, 51 (Бизнес-инкубатор ТПУ «Б51», у перекрёстка с ул. Усова)',
   tags: ['кейс-чемпионат', 't2', 'тпу'],
   juryMembers: JURY_PARTICIPANTS,
+  lat: 56.463575,
+  lng: 84.95718,
+}
+
+const LAMPOCHKA_EVENT = {
+  id: 'ev-lampochka',
+  isLampochka: true,
+  shortTitle: 'Лампочка',
+  carouselTitle: 'Вечер в гастрохолле «Лампочка»',
+  title: 'Лайв-сет и стендап в «Лампочке»',
+  heroTop: 'ЛАМПОЧКА',
+  heroBottom: 'ВЕЧЕР',
+  lineup: 'ФУДКОРТ · ДИДЖЕЙ-СЕТ · ОТКРЫТЫЙ МИКРОФОН',
+  place: 'Гастрохолл «Лампочка»',
+  address: 'пр. Кирова, 5, стр. 13',
+  time: 'Сегодня, 19:30',
+  carouselTime: 'СЕГОДНЯ · 19:30',
+  ageLimit: '16+',
+  iconType: 'mic',
+  vibe: 'Вкусная еда и громкий смех',
+  description:
+    'После защиты собираемся в «Лампочке»: 20+ кухонь мира, акустика и вечерний сет от томских резидентов в пяти минутах от ТПУ.',
+  dressCode: 'Свободно',
+  price: 'Бесплатно',
+  venueNote: 'Томск, пр. Кирова, 5, стр. 13 (Гастрохолл «Лампочка», 1 этаж)',
+  tags: ['еда', 'стендап', 'тусовка'],
+  lat: 56.465072,
+  lng: 84.957297,
 }
 
 const OTHER_EVENT_TEMPLATES = [
   {
-    id: 'ev-standup',
-    shortTitle: 'Стендап',
-    title: 'Открытый микрофон в Баре',
-    heroTop: 'СТЕНДАП',
-    heroBottom: 'ШОУ',
-    lineup: 'ВЕДУТ: ТИМУР Б. · КАТЯ В. · СЕКРЕТНЫЙ ГОСТЬ',
-    place: 'Бар Союз',
-    address: 'пр. Ленина, 85',
-    time: 'Сегодня, 20:30',
-    carouselTime: 'СЕГОДНЯ · 20:30',
-    ageLimit: '18+',
-    iconType: 'mic',
-    vibe: 'Смех и неловкие паузы',
-    description:
-      'Новые комики проверяют материал на живом зале. Кто-то порвёт зал, кто-то — нет. Именно поэтому и смешно.',
-    dressCode: 'Свободно',
-    price: 'Вход 300 ₽',
-    venueNote: 'Столики у сцены — приходите заранее',
-    tags: ['стендап', 'юмор', 'вечер'],
-  },
-  {
-    id: 'ev-market',
-    shortTitle: 'Маркет',
-    title: 'Ночной дизайн-маркет',
+    id: 'ev-mkc',
+    shortTitle: 'Маркет МКЦ',
+    carouselTitle: 'Дизайн-маркет в МКЦ ТПУ',
+    title: 'Ночной дизайн-маркет в МКЦ ТПУ',
     heroTop: 'ДИЗАЙН',
     heroBottom: 'МАРКЕТ',
-    lineup: '35 ЛОКАЛЬНЫХ БРЕНДОВ · ВИНИЛ · СТРИТФУД',
-    place: 'Лофт Кластер',
-    address: 'ул. Советская, 44',
+    lineup: '35 ЛОКАЛЬНЫХ БРЕНДОВ · ВИНИЛ · КОФЕ',
+    place: 'МКЦ ТПУ',
+    address: 'ул. Усова, 13в',
+    time: 'Сегодня, 18:30',
+    carouselTime: 'СЕГОДНЯ · 18:30',
+    ageLimit: '16+',
+    iconType: 'bag',
+    vibe: 'Локальные бренды и музыка',
+    description:
+      'Студенческие бренды, стикеры, винил и кофе в двух шагах от перекрёстка Усова и Белинского.',
+    dressCode: 'Свободно',
+    price: 'Бесплатно',
+    venueNote: 'Томск, ул. Усова, 13в (МКЦ ТПУ)',
+    tags: ['маркет', 'дизайн', 'тпу'],
+    lat: 56.463172,
+    lng: 84.960216,
+  },
+  {
+    id: 'ev-main-tpu',
+    shortTitle: 'Кино у ТПУ',
+    carouselTitle: 'Кинопоказ у Главного корпуса',
+    title: 'Кинопоказ под открытым небом',
+    heroTop: 'КИНО',
+    heroBottom: 'ВЕЧЕР',
+    lineup: 'ОРИГИНАЛ + СУБТИТРЫ · ПЛЕДЫ · ОБСУЖДЕНИЕ',
+    place: 'Главный корпус ТПУ',
+    address: 'пр. Ленина, 30',
+    time: 'Сегодня, 21:00',
+    carouselTime: 'СЕГОДНЯ · 21:00',
+    ageLimit: '16+',
+    iconType: 'film',
+    vibe: 'Пледы, чай и хорошее кино',
+    description:
+      'Смотрим культовое кино в сквере у Главного корпуса ТПУ, потом обсуждаем финал с кофе.',
+    dressCode: 'Тёплая кофта',
+    price: 'Бесплатно',
+    venueNote: 'Томск, пр. Ленина, 30 (сквер у Главного корпуса ТПУ)',
+    tags: ['кино', 'тпу', 'вечер'],
+    lat: 56.4654,
+    lng: 84.9524,
+  },
+  {
+    id: 'ev-vershinina',
+    shortTitle: 'Акустика',
+    carouselTitle: 'Акустик-джем на Вершинина',
+    title: 'Акустик-джем в студгородке',
+    heroTop: 'АКУСТИК',
+    heroBottom: 'ДЖЕМ',
+    lineup: 'ИНДИ-ГИТАРЫ · КВАРТИРНИК · ЧАЙ',
+    place: 'Студгородок ТПУ',
+    address: 'ул. Вершинина, 46',
+    time: 'Сегодня, 20:00',
+    carouselTime: 'СЕГОДНЯ · 20:00',
+    ageLimit: '16+',
+    iconType: 'music',
+    vibe: 'Уютный вечер среди своих',
+    description:
+      'Акустические каверы и авторские песни от студентов рядом с общежитиями на Вершинина.',
+    dressCode: 'Свободно',
+    price: 'Бесплатно',
+    venueNote: 'Томск, ул. Вершинина, 46',
+    tags: ['музыка', 'акустика', 'общаги'],
+    lat: 56.4618,
+    lng: 84.9592,
+  },
+  {
+    id: 'ev-ntb',
+    shortTitle: 'Настолки',
+    carouselTitle: 'Ночь настолок в НТБ ТПУ',
+    title: 'Вечер настольных игр у НТБ',
+    heroTop: 'НАСТОЛКИ',
+    heroBottom: 'НОЧЬ',
+    lineup: '40 ИГР · МАФИЯ · КОФЕ-ПОЙНТ',
+    place: 'Коворкинг у НТБ ТПУ',
+    address: 'ул. Белинского, 53а',
     time: 'Сегодня, 19:00',
     carouselTime: 'СЕГОДНЯ · 19:00',
     ageLimit: '16+',
-    iconType: 'bag',
-    vibe: 'Полистать, потрогать, купить',
-    description:
-      'Локальные бренды, винил, постеры и стритфуд до полуночи. Можно прийти без денег — просто посмотреть и познакомиться.',
-    dressCode: 'Свободно',
-    price: 'Бесплатно',
-    venueNote: 'Второй этаж, вход через кофейню',
-    tags: ['маркет', 'дизайн', 'винил'],
-  },
-  {
-    id: 'ev-cinema',
-    shortTitle: 'Кино',
-    title: 'Кинопоказ под крышей',
-    heroTop: 'КИНО',
-    heroBottom: 'НОЧЬ',
-    lineup: 'ОРИГИНАЛ + СУБТИТРЫ · ОБСУЖДЕНИЕ ПОСЛЕ',
-    place: 'Крыша на Кирова',
-    address: 'пр. Кирова, 51а',
-    time: 'Сегодня, 21:30',
-    carouselTime: 'СЕГОДНЯ · 21:30',
-    ageLimit: '16+',
-    iconType: 'film',
-    vibe: 'Пледы, чай, тишина',
-    description:
-      'Смотрим культовое кино под открытым небом. После показа — короткое обсуждение для тех, кто не хочет расходиться.',
-    dressCode: 'Тепло: вечером ветрено',
-    price: 'Вход 350 ₽',
-    venueNote: 'Лифт до 8-го, дальше лестница',
-    tags: ['кино', 'крыша', 'вечер'],
-  },
-  {
-    id: 'ev-rooftop',
-    shortTitle: 'Акустика',
-    title: 'Акустик-джем на Набережной',
-    heroTop: 'АКУСТИК',
-    heroBottom: 'ДЖЕМ',
-    lineup: 'ИНДИ-СЕТ · ПЛЕДЫ · ГОРЯЧИЙ ЧАЙ НА ПРИЧАЛЕ',
-    place: 'Набережная Томи',
-    address: 'Причал № 4',
-    time: 'Сегодня, 20:00',
-    carouselTime: 'СЕГОДНЯ · 20:00',
-    ageLimit: '14+',
     iconType: 'sparkles',
-    vibe: 'Тихий вечер у воды',
+    vibe: 'Собрать команду и сыграть',
     description:
-      'Гитары, инди и горячий чай на набережной. Можно сидеть на пледе и молчать — здесь за это не осудят.',
-    dressCode: 'Тёплый свитер',
-    price: 'Бесплатно',
-    venueNote: 'Сбор у четвёртого причала',
-    tags: ['акустика', 'набережная', 'чай'],
-  },
-  {
-    id: 'ev-boardgames',
-    shortTitle: 'Настолки',
-    title: 'Ночь настолок в Кубике',
-    heroTop: 'НАСТОЛКИ',
-    heroBottom: 'ДО УТРА',
-    lineup: '50 ИГР · НАСТОЛЬНЫЙ ГИД · ПИЦЦА',
-    place: 'Хобби-бар Кубик',
-    address: 'ул. Красноармейская, 101',
-    time: 'Сегодня, 18:00',
-    carouselTime: 'СЕГОДНЯ · 18:00',
-    ageLimit: '16+',
-    iconType: 'sparkles',
-    vibe: 'Свои люди и кубики',
-    description:
-      'Полка на 50 игр, гид поможет выбрать и объяснит правила. Приходить можно одному — посадят за стол к кому-нибудь.',
-    dressCode: 'Свободно',
-    price: 'Вход 250 ₽',
-    venueNote: 'Бронируйте стол заранее',
-    tags: ['настолки', 'игры', 'пицца'],
-  },
-  {
-    id: 'ev-vinyl',
-    shortTitle: 'Винил',
-    title: 'Виниловый своп в Доме книги',
-    heroTop: 'ВИНИЛ',
-    heroBottom: 'СВОП',
-    lineup: 'ПЛАСТИНКИ · ОБМЕН · ЛОКАЛЬНЫЕ ДИДЖЕИ',
-    place: 'Дом книги',
-    address: 'пр. Ленина, 97',
-    time: 'Сегодня, 17:00',
-    carouselTime: 'СЕГОДНЯ · 17:00',
-    ageLimit: '12+',
-    iconType: 'bag',
-    vibe: 'Покопаться в пластинках',
-    description:
-      'Приносите свои пластинки и меняйте на чужие. Локальные диджеи играют то, что нашлось на свопе.',
+      'Игротека прямо рядом с библиотекой ТПУ и Бизнес-инкубатором. Можно приходить одному — найдётся стол.',
     dressCode: 'Свободно',
     price: 'Бесплатно',
-    venueNote: 'Вход со стороны двора',
-    tags: ['винил', 'музыка', 'своп'],
-  },
-  {
-    id: 'ev-quiz',
-    shortTitle: 'Квиз',
-    title: 'Квиз про кино и музыку',
-    heroTop: 'КИНО',
-    heroBottom: 'КВИЗ',
-    lineup: '6 РАУНДОВ · КОМАНДЫ ДО 6 · ПРИЗЫ',
-    place: 'Бар Кино',
-    address: 'пер. Нахановича, 12',
-    time: 'Сегодня, 19:30',
-    carouselTime: 'СЕГОДНЯ · 19:30',
-    ageLimit: '16+',
-    iconType: 'film',
-    vibe: 'Проверить эрудицию',
-    description:
-      'Шесть раундов про кино и музыку: от классики до мемов. Собирайте команду до шести человек — или приходите сами.',
-    dressCode: 'Свободно',
-    price: '300 ₽ с команды',
-    venueNote: 'Сбор за 15 минут до старта',
-    tags: ['квиз', 'кино', 'команда'],
-  },
-  {
-    id: 'ev-techno',
-    shortTitle: 'Электроника',
-    title: 'Ночной лайв в Цехе',
-    heroTop: 'ЦЕХ',
-    heroBottom: 'ЛАЙВ',
-    lineup: 'LINE-UP: NINA K · ROMA B2B LEV · ZHENYA',
-    place: 'Цех',
-    address: 'ул. Вершинина, 46',
-    time: 'Сегодня, 23:00',
-    carouselTime: 'СЕГОДНЯ · 23:00',
-    ageLimit: '18+',
-    iconType: 'music',
-    vibe: 'Свет, звук и танцпол',
-    description:
-      'Пять часов электронной музыки в бывшем цехе: два танцпола, свет и бар. Дресс-код свободный, главное — удобная обувь.',
-    dressCode: 'Свободно',
-    price: 'Вход 400 ₽',
-    venueNote: 'Вход со двора, ориентир — неон',
-    tags: ['музыка', 'танцы', 'ночь'],
+    venueNote: 'Томск, ул. Белинского, 53а',
+    tags: ['настолки', 'игры', 'тпу'],
+    lat: 56.4626,
+    lng: 84.9542,
   },
 ]
 
@@ -332,57 +298,73 @@ const FRIEND_TEMPLATES = [
     name: 'Аня Смирнова',
     shortName: 'Аня',
     initial: 'А',
-    bio: 'Снимает плёнку, таскает всех на маркеты и всегда знает, где лучший кофе в Томске.',
+    bio: 'Снимает плёнку, таскает всех в «Лампочку» и всегда знает, где лучший фильтр-кофе в Томске.',
     interests: ['плёнка', 'маркеты', 'кофе'],
+    lat: 56.4662,
+    lng: 84.9554,
   },
   {
     name: 'Дима Волков',
     shortName: 'Дима',
     initial: 'Д',
-    bio: 'Знает все бары и площадки города, всегда с пауэрбанком и хорошим плейлистом.',
+    bio: 'Учится на Кирова, всегда с пауэрбанком и свежим плейлистом.',
     interests: ['музыка', 'бары', 'ночь'],
+    lat: 56.464,
+    lng: 84.9585,
   },
   {
     name: 'Катя Орлова',
     shortName: 'Катя',
     initial: 'К',
-    bio: 'Архитектор, любит крыши, тихие дворы и разговоры о том, как сделать город удобнее.',
+    bio: 'Архитектор, любит прогулки по центру Томска и разговоры о городе.',
     interests: ['архитектура', 'крыши', 'кино'],
+    lat: 56.4664,
+    lng: 84.9528,
   },
   {
     name: 'Саша Белов',
     shortName: 'Саша',
     initial: 'С',
-    bio: 'Играет в настолки, собирает винил и может объяснить правила любой игры за две минуты.',
+    bio: 'Играет в настолки у НТБ и может объяснить правила любой игры за две минуты.',
     interests: ['настолки', 'винил', 'гитара'],
+    lat: 56.4636,
+    lng: 84.9532,
   },
   {
     name: 'Максим Лис',
     shortName: 'Макс',
     initial: 'М',
-    bio: 'Стендап, кофе и немного бега. Шутит про себя раньше, чем это сделают другие.',
+    bio: 'Ходит на стендап в «Лампочке» и бегает по Лагерному саду.',
     interests: ['стендап', 'кофе', 'бег'],
+    lat: 56.465,
+    lng: 84.9582,
   },
   {
     name: 'Лера Ким',
     shortName: 'Лера',
     initial: 'Л',
-    bio: 'Учится на дизайне в ТПУ, ищет компанию на кино и всегда готова обсудить финал.',
+    bio: 'Учится в ТПУ, рисует интерфейсы и обожает вечерние кинопоказы.',
     interests: ['кино', 'дизайн', 'йога'],
+    lat: 56.4648,
+    lng: 84.953,
   },
   {
     name: 'Никита Громов',
     shortName: 'Никита',
     initial: 'Н',
-    bio: 'Разработчик, выбирается из дома на хакатоны и джемы, иногда приносит синтезатор.',
+    bio: 'Разработчик, выступает на кейс-хакатоне в Бизнес-инкубаторе на Белинского, 51.',
     interests: ['IT', 'музыка', 'вело'],
+    lat: 56.467,
+    lng: 84.957,
   },
   {
     name: 'Оля Титова',
     shortName: 'Оля',
     initial: 'О',
-    bio: 'SMM, знает все события Томска и умеет собрать компанию на что угодно за час.',
+    bio: 'SMM, знает все тусовки на Усова и Кирова и собирает компанию за 10 минут.',
     interests: ['ивенты', 'танцы', 'книги'],
+    lat: 56.4638,
+    lng: 84.9562,
   },
 ]
 
@@ -395,13 +377,13 @@ const FRIEND_STATUSES = [
   },
   {
     pill: 'в пути',
-    loc: 'В пути по пр. Ленина',
-    note: 'Едет через центр, отвечает на сообщения.',
+    loc: 'Идёт по ул. Усова',
+    note: 'Идёт к перекрёстку Усова — Белинского, отвечает в чате.',
     online: true,
   },
   {
     pill: 'кофе',
-    loc: 'В кофейне у дома',
+    loc: 'Кофейня на пр. Кирова',
     note: 'Сидит с ноутбуком, будет рад компании.',
     online: false,
   },
@@ -430,21 +412,21 @@ const DATING_TEMPLATES = [
     name: 'Маша',
     age: 24,
     role: 'Дизайнер',
-    bio: 'Люблю техно, кино на языке оригинала и утренние пробежки по набережной Томи. Ищу компанию на события.',
-    tags: ['Техно', 'Кино', 'Бег', 'Дизайн'],
+    bio: 'Люблю маркеты, кино на языке оригинала и утренние пробежки. Ищу компанию на вечер в «Лампочке».',
+    tags: ['Дизайн', 'Кино', 'Бег', 'Кофе'],
     prompts: [
-      { q: 'Идеальный вечер — это…', a: 'Сначала шумный концерт, потом прогулка по набережной.' },
+      { q: 'Идеальный вечер — это…', a: 'Встретиться в «Лампочке», потом пройтись по пр. Кирова.' },
       { q: 'Мой трек на повторе', a: 'Что-то из раннего Burial, когда хочется тишины.' },
     ],
   },
   {
     name: 'Лера',
     age: 21,
-    role: 'Студентка архитектуры',
-    bio: 'Собираю плёночные кадры, люблю виниловые маркеты и кофе в тихих дворах. Легко срываюсь на вечерние события.',
+    role: 'Студентка ТПУ',
+    bio: 'Собираю плёночные кадры, люблю виниловые маркеты и кофе на Усова. Легко срываюсь на события.',
     tags: ['Плёнка', 'Маркет', 'Кофе', 'Арт'],
     prompts: [
-      { q: 'Лучшее место в Томске', a: 'Лагерный сад на закате или деревянные улочки центра.' },
+      { q: 'Лучшее место в Томске', a: 'Лагерный сад на закате и старые улочки центра.' },
       { q: 'Что взять на встречу', a: 'Плёнку, если у тебя есть. Если нет — просто себя.' },
     ],
   },
@@ -452,7 +434,7 @@ const DATING_TEMPLATES = [
     name: 'Никита',
     age: 23,
     role: 'Разработчик',
-    bio: 'После работы выбираюсь на хакатоны, стендап или джемы. Не люблю долгие переписки — проще увидеться на месте.',
+    bio: 'После работы выбираюсь на хакатоны в «Б51», стендап или джемы. Не люблю долгие переписки.',
     tags: ['IT', 'Стендап', 'Музыка', 'Настолки'],
     prompts: [
       { q: 'Самый неловкий момент', a: 'Когда оба достали телефон, чтобы проверить, кто прав.' },
@@ -463,55 +445,33 @@ const DATING_TEMPLATES = [
     name: 'Оля',
     age: 22,
     role: 'SMM и ивенты',
-    bio: 'Знаю все открытые площадки города. Открыта к новым знакомствам и совместным походам на мероприятия.',
+    bio: 'Знаю все открытые площадки Томска. Открыта к новым знакомствам на событиях.',
     tags: ['Ивенты', 'Йога', 'Танцы', 'Книги'],
     prompts: [
-      { q: 'Что я говорю, когда нервничаю', a: '«А вы уже были на этом событии?» — дальше само идёт.' },
-      { q: 'Идеальный вечер — это…', a: 'Маркет или кейс-шоу, а потом тёплый ужин с друзьями.' },
+      { q: 'Что я говорю, когда нервничаю', a: '«А вы уже были в Лампочке?» — дальше само идёт.' },
+      { q: 'Идеальный вечер — это…', a: 'Маркет или кейс-хакатон, а потом тёплый ужин.' },
     ],
   },
   {
     name: 'Егор',
     age: 24,
     role: 'Бариста',
-    bio: 'Утром варю фильтр, вечером слушаю инди и хожу на открытые микрофоны. Буду рад компании.',
+    bio: 'Утром варю фильтр на Кирова, вечером слушаю инди и хожу на открытые микрофоны.',
     tags: ['Кофе', 'Инди', 'Стендап', 'Скейт'],
     prompts: [
-      { q: 'Лучшее место в Томске', a: 'Кофейня, где помнят мой заказ и не спрашивают про планы.' },
-      { q: 'Мой трек на повторе', a: 'Что-то из инди, чтобы не думать по дороге.' },
+      { q: 'Лучшее место в Томске', a: 'Кофейня у ТПУ, где помнят мой заказ.' },
+      { q: 'Мой трек на повторе', a: 'Что-то из инди, чтобы идти пешком по Усова.' },
     ],
   },
   {
     name: 'Рита',
     age: 20,
     role: 'Иллюстратор',
-    bio: 'Рисую стикеры, обожаю ночные маркеты и атмосферное кино. Пиши, если тоже идёшь сегодня.',
+    bio: 'Рисую стикеры, обожаю ночные маркеты и атмосферное кино.',
     tags: ['Скетчи', 'Кино', 'Маркет', 'Музыка'],
     prompts: [
       { q: 'Что взять на встречу', a: 'Маркер. Буду рисовать тебя на салфетке.' },
-      { q: 'Идеальный вечер — это…', a: 'Маркет, где ничего не купила, но познакомилась с людьми.' },
-    ],
-  },
-  {
-    name: 'Даня',
-    age: 23,
-    role: 'Продакт-аналитик',
-    bio: 'Выбираюсь развеяться после спринтов. За живое общение вместо бесконечных свайпов.',
-    tags: ['Продукт', 'Вело', 'Квизы', 'Путешествия'],
-    prompts: [
-      { q: 'Без чего не выхожу из дома', a: 'Без плана Б. Но с планом А обычно веселее.' },
-      { q: 'Идеальная встреча', a: 'Пойматься на одном событии и обсудить его за кофе.' },
-    ],
-  },
-  {
-    name: 'Соня',
-    age: 22,
-    role: 'Фотограф',
-    bio: 'Снимаю людей на плёнку и на цифру. Люблю длинные прогулки по набережной и короткие разговоры.',
-    tags: ['Фото', 'Плёнка', 'Прогулки', 'Кофе'],
-    prompts: [
-      { q: 'Идеальное первое свидание', a: 'Прогулка без маршрута и камера в кармане.' },
-      { q: 'Мой красный флаг', a: 'Прошу переснять кадр ещё двадцать раз.' },
+      { q: 'Идеальный вечер — это…', a: 'Маркет в МКЦ, где познакомилась с крутыми людьми.' },
     ],
   },
 ]
@@ -541,39 +501,45 @@ function formatCountLabel(n) {
 }
 
 function formatDistance() {
-  return `${(randInt(3, 34) / 10).toFixed(1).replace('.', ',')} км`
+  return `${(randInt(2, 18) / 10).toFixed(1).replace('.', ',')} км`
 }
 
 export function generateSessionData() {
-  // Хакатон всегда среди 5 событий на карте + 4 случайных других ивента
-  const others = shuffle(OTHER_EVENT_TEMPLATES).slice(0, 4)
-  const chosenTemplates = shuffle([HACKATHON_EVENT, ...others])
-  const crowdPool = shuffle(['high', 'high', 'medium', 'moderate', 'low'])
+  // Хакатон (Бизнес-инкубатор ТПУ, Белинского 51) и Лампочка (Кирова 5 стр 13) всегда на карте + 3 события в округе
+  const surrounding = shuffle(OTHER_EVENT_TEMPLATES).slice(0, 3)
+  const chosenTemplates = [HACKATHON_EVENT, LAMPOCHKA_EVENT, ...surrounding]
+  const crowdPool = shuffle(['high', 'medium', 'moderate', 'low', 'medium'])
 
   const events = chosenTemplates.map((tpl, idx) => {
-    const crowdLevel = tpl.isHackathon ? 'high' : crowdPool[idx]
+    const crowdLevel = tpl.isHackathon ? 'high' : tpl.isLampochka ? 'medium' : crowdPool[idx]
     const style = CROWD_STYLES[crowdLevel]
     const attendeesCount = tpl.isHackathon
-      ? randInt(1120, 1480)
-      : crowdLevel === 'high'
-        ? randInt(1050, 1850)
-        : crowdLevel === 'medium'
-          ? randInt(550, 950)
-          : crowdLevel === 'moderate'
-            ? randInt(280, 490)
-            : randInt(110, 260)
+      ? randInt(1180, 1480)
+      : tpl.isLampochka
+        ? randInt(640, 920)
+        : crowdLevel === 'high'
+          ? randInt(980, 1350)
+          : crowdLevel === 'medium'
+            ? randInt(480, 780)
+            : crowdLevel === 'moderate'
+              ? randInt(240, 440)
+              : randInt(120, 230)
 
-    const dist = tpl.isHackathon ? '0,6' : (randInt(4, 29) / 10).toFixed(1).replace('.', ',')
+    const dist = tpl.isHackathon
+      ? '0,1'
+      : tpl.isLampochka
+        ? '0,2'
+        : (randInt(3, 12) / 10).toFixed(1).replace('.', ',')
 
     return {
       ...tpl,
       crowdLevel,
       crowdLabel: style.label,
       crowdBars: style.bars,
-      gradient: tpl.isHackathon ? CROWD_STYLES.high.gradient : style.gradient,
-      glow: tpl.isHackathon ? CROWD_STYLES.high.glow : style.glow,
-      hexFill: tpl.isHackathon ? CROWD_STYLES.high.hexFill : style.hexFill,
-      hexStroke: tpl.isHackathon ? CROWD_STYLES.high.hexStroke : style.hexStroke,
+      gradient: style.gradient,
+      glow: style.glow,
+      hexFill: style.hexFill,
+      hexStroke: style.hexStroke,
       attendeesCount,
       attendeesLabel: formatCountLabel(attendeesCount),
       distance: `${dist} км`,
@@ -587,10 +553,18 @@ export function generateSessionData() {
     const goesToEvent = idx % 2 === 0
     const event = goesToEvent ? pick(events) : null
     const dist = formatDistance()
-    const batteryLevel = randInt(15, 96)
+    const batteryLevel = randInt(18, 96)
     const status = pick(FRIEND_STATUSES)
     const gradient = AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length]
     const online = event ? Math.random() > 0.15 : status.online
+
+    // Если друг идёт на событие — размещаем его чуть севернее/рядом в пределах видимой верхней зоны
+    const lat = event
+      ? Math.max(56.4642, Math.min(56.4676, event.lat + (Math.random() - 0.15) * 0.0016))
+      : Math.max(56.4642, tpl.lat)
+    const lng = event
+      ? Math.max(84.9528, Math.min(84.9584, event.lng + (Math.random() - 0.5) * 0.0016))
+      : tpl.lng
 
     return {
       id: `fr-${idx + 1}`,
@@ -598,7 +572,9 @@ export function generateSessionData() {
       shortName: tpl.shortName,
       initial: tpl.initial,
       gradient,
-      mapBadge: event ? `${randInt(3, 18)} мин` : status.pill,
+      lat,
+      lng,
+      mapBadge: event ? `${randInt(3, 14)} мин` : status.pill,
       locationText: event
         ? `${event.place} · ${event.shortTitle} · ${dist}`
         : `${status.loc} · ${dist}`,
@@ -622,9 +598,8 @@ export function generateSessionData() {
   })
 
   const regularDating = shuffle(DATING_TEMPLATES).map((tpl, idx) => {
-    const nonHackEvents = events.filter((e) => !e.isHackathon)
-    const event = pick(nonHackEvents.length ? nonHackEvents : events)
-    const dist = (randInt(3, 25) / 10).toFixed(1).replace('.', ',')
+    const event = events[idx % events.length]
+    const dist = (randInt(2, 15) / 10).toFixed(1).replace('.', ',')
     const gradient = AVATAR_GRADIENTS[(idx + 2) % AVATAR_GRADIENTS.length]
 
     return {
@@ -637,6 +612,8 @@ export function generateSessionData() {
       initial: tpl.name[0],
       photo: null,
       gradient,
+      lat: event.lat + (Math.random() - 0.5) * 0.0022,
+      lng: event.lng + (Math.random() - 0.5) * 0.0032,
       eventId: event.id,
       eventTitle: event.shortTitle,
       eventFullTitle: event.title,
@@ -654,7 +631,6 @@ export function generateSessionData() {
     }
   })
 
-  // Жданова Анна и Александр Красных всегда привязаны к Хакатону
   const datingProfiles = [...JURY_PARTICIPANTS, ...regularDating]
 
   return { events, friends, datingProfiles }

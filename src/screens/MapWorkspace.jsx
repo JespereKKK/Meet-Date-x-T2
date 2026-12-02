@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import L from 'leaflet'
 import {
   ArrowLeft,
   Check,
@@ -7,10 +8,13 @@ import {
   Ghost,
   Gift,
   Heart,
+  LocateFixed,
   MessageSquare,
   Mic,
+  Minus,
   Music,
   Phone,
+  Plus,
   Search,
   ShoppingBag,
   Shuffle,
@@ -19,11 +23,41 @@ import {
   Trophy,
   X,
 } from 'lucide-react'
+import { TOMSK_CENTER } from '../data/mockData'
 import { TabBar } from '../components/TabBar'
 import { T2Logo } from '../components/T2Logo'
 
-const HEX_RADIUS = 44
+const HEX_RADIUS = 40 // Единый размер соты в пикселях экрана
 const SQRT3 = Math.sqrt(3)
+
+function hexToWorldPixel(q, r, radius) {
+  return {
+    wx: radius * SQRT3 * (q + r / 2),
+    wy: radius * 1.5 * r,
+  }
+}
+
+function worldPixelToHex(wx, wy, radius) {
+  const qf = ((SQRT3 / 3) * wx - (1 / 3) * wy) / radius
+  const rf = ((2 / 3) * wy) / radius
+  const xf = qf
+  const zf = rf
+  const yf = -xf - zf
+  let rx = Math.round(xf)
+  let ry = Math.round(yf)
+  let rz = Math.round(zf)
+  const xDiff = Math.abs(rx - xf)
+  const yDiff = Math.abs(ry - yf)
+  const zDiff = Math.abs(rz - zf)
+  if (xDiff > yDiff && xDiff > zDiff) {
+    rx = -ry - rz
+  } else if (yDiff > zDiff) {
+    ry = -rx - rz
+  } else {
+    rz = -rx - ry
+  }
+  return { q: rx, r: rz }
+}
 
 function buildHexPoints(cx, cy, r) {
   const pts = []
@@ -34,28 +68,87 @@ function buildHexPoints(cx, cy, r) {
   return pts.join(' ')
 }
 
-function pickSpacedCells(safeCells, count, minDistance, seedOffset = 0) {
-  if (!safeCells.length) return []
-  const pool = [...safeCells]
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(((Math.sin(i * 17.3 + seedOffset * 31.7) + 1) / 2) * (i + 1))
-    ;[pool[i], pool[j]] = [pool[j], pool[i]]
-  }
-
-  const chosen = []
-  for (const cell of pool) {
-    if (chosen.length >= count) break
-    const ok = chosen.every((c) => Math.hypot(c.cx - cell.cx, c.cy - cell.cy) >= minDistance)
-    if (ok) chosen.push(cell)
-  }
-
-  if (chosen.length < count) {
-    for (const cell of pool) {
-      if (chosen.length >= count) break
-      if (!chosen.some((c) => c.key === cell.key)) chosen.push(cell)
+// Спираль поиска ближайшей свободной соты с гарантированным разносом (чтобы пины и подписи не налезали)
+const SPIRAL_OFFSETS = (() => {
+  const list = [[0, 0]]
+  for (let ring = 1; ring <= 4; ring++) {
+    for (let dq = -ring; dq <= ring; dq++) {
+      for (let dr = -ring; dr <= ring; dr++) {
+        if (Math.abs(dq + dr) <= ring && (dq !== 0 || dr !== 0)) {
+          list.push([dq, dr])
+        }
+      }
     }
   }
-  return chosen
+  return list
+})()
+
+function assignGeoHexes(
+  items,
+  zoom,
+  originX,
+  originY,
+  viewSize = null,
+  bounds = null,
+  minPixelDist = HEX_RADIUS * 2.25,
+) {
+  const placed = []
+  const centerWorld = L.CRS.EPSG3857.latLngToPoint(
+    L.latLng(TOMSK_CENTER.lat, TOMSK_CENTER.lng),
+    zoom,
+  )
+  const initOriginX = viewSize ? centerWorld.x - viewSize.width / 2 : originX
+  const initOriginY = viewSize ? centerWorld.y - viewSize.height / 2 : originY
+
+  return items.map((item) => {
+    const worldPt = L.CRS.EPSG3857.latLngToPoint(L.latLng(item.lat, item.lng), zoom)
+    const baseHex = worldPixelToHex(worldPt.x, worldPt.y, HEX_RADIUS)
+    let chosen = baseHex
+    let chosenWorld = hexToWorldPixel(chosen.q, chosen.r, HEX_RADIUS)
+
+    // Сортируем кандидатов по расстоянию от исходной точки, учитывая безопасные поля стартового экрана
+    // (при сдвиге карты пины остаются жёстко привязанными к выбранным сотам зданий)
+    const candidates = SPIRAL_OFFSETS.map(([dq, dr]) => {
+      const candidate = { q: baseHex.q + dq, r: baseHex.r + dr }
+      const cw = hexToWorldPixel(candidate.q, candidate.r, HEX_RADIUS)
+      const distFromOrig = Math.hypot(cw.wx - worldPt.x, cw.wy - worldPt.y)
+      const distFromCenter = Math.hypot(cw.wx - centerWorld.x, cw.wy - centerWorld.y)
+
+      let boundsPenalty = 0
+      if (bounds) {
+        const sx = cw.wx - initOriginX
+        const sy = cw.wy - initOriginY
+        if (sx < bounds.minX || sx > bounds.maxX || sy < bounds.minY || sy > bounds.maxY) {
+          boundsPenalty = 360
+        }
+      }
+
+      return {
+        candidate,
+        cw,
+        score: distFromOrig + distFromCenter * 0.25 + boundsPenalty,
+      }
+    }).sort((a, b) => a.score - b.score)
+
+    for (const entry of candidates) {
+      const tooClose = placed.some(
+        (p) => Math.hypot(p.wx - entry.cw.wx, p.wy - entry.cw.wy) < minPixelDist,
+      )
+      if (!tooClose) {
+        chosen = entry.candidate
+        chosenWorld = entry.cw
+        break
+      }
+    }
+
+    placed.push(chosenWorld)
+    return {
+      item,
+      key: `${chosen.q}:${chosen.r}`,
+      cx: chosenWorld.wx - originX,
+      cy: chosenWorld.wy - originY,
+    }
+  })
 }
 
 function EventIcon({ type, className = 'w-5 h-5 text-white' }) {
@@ -81,7 +174,6 @@ export default function MapWorkspace({
   friends,
   datingProfiles,
   activeDatingEventId,
-  layoutSeed,
   joinedEventIds = [],
   ghostMode = false,
   onToggleGhostMode,
@@ -98,20 +190,78 @@ export default function MapWorkspace({
   onShowToast,
 }) {
   const containerRef = useRef(null)
-  const [size, setSize] = useState({ width: 390, height: 844 })
+  const mapHostRef = useRef(null)
+  const mapRef = useRef(null)
+
+  const [size, setSize] = useState({ width: 396, height: 810 })
+  const [mapView, setMapView] = useState({
+    lat: TOMSK_CENTER.lat,
+    lng: TOMSK_CENTER.lng,
+    zoom: TOMSK_CENTER.zoom,
+  })
 
   // Состояния фильтров и поиска
   const [eventQuery, setEventQuery] = useState('')
   const [showFilters, setShowFilters] = useState(false)
   const [hotOnly, setHotOnly] = useState(false)
-  const [eventFilter, setEventFilter] = useState('all') // 'all' | 'hackathon' | 'free'
+  const [eventFilter, setEventFilter] = useState('all')
 
   const [friendQuery, setFriendQuery] = useState('')
   const [friendsExpanded, setFriendsExpanded] = useState(false)
 
-  const [datingFilter, setDatingFilter] = useState('all') // 'all' | 'jury' | 'young' | 'today'
+  const [datingFilter, setDatingFilter] = useState('all')
   const [skippedIds, setSkippedIds] = useState([])
 
+  // Инициализация живой подвижной карты Томска (Leaflet + OpenStreetMap без API-ключей)
+  useEffect(() => {
+    const host = mapHostRef.current
+    if (!host || mapRef.current) return
+
+    const map = L.map(host, {
+      center: [TOMSK_CENTER.lat, TOMSK_CENTER.lng],
+      zoom: TOMSK_CENTER.zoom,
+      zoomSnap: 0.2,
+      zoomDelta: 0.5,
+      minZoom: 13.8,
+      maxZoom: 18,
+      zoomControl: false,
+      attributionControl: false,
+      inertia: true,
+    })
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      className: 'tomsk-tile-pane',
+    }).addTo(map)
+
+    const sync = () => {
+      const center = map.getCenter()
+      setMapView({
+        lat: center.lat,
+        lng: center.lng,
+        zoom: map.getZoom(),
+      })
+    }
+
+    map.on('move', sync)
+    map.on('zoom', sync)
+    map.on('moveend', sync)
+    map.on('zoomend', sync)
+
+    mapRef.current = map
+    sync()
+
+    return () => {
+      map.off('move', sync)
+      map.off('zoom', sync)
+      map.off('moveend', sync)
+      map.off('zoomend', sync)
+      map.remove()
+      mapRef.current = null
+    }
+  }, [])
+
+  // Отслеживаем размер контейнера
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
@@ -119,6 +269,7 @@ export default function MapWorkspace({
       const rect = el.getBoundingClientRect()
       if (rect.width > 0 && rect.height > 0) {
         setSize({ width: Math.round(rect.width), height: Math.round(rect.height) })
+        mapRef.current?.invalidateSize()
       }
     }
     update()
@@ -127,50 +278,55 @@ export default function MapWorkspace({
     return () => ro.disconnect()
   }, [])
 
-  // Единая сетка одинаковых сот
-  const hexGrid = useMemo(() => {
-    const { width, height } = size
-    const hexW = SQRT3 * HEX_RADIUS
-    const dy = 1.5 * HEX_RADIUS
-    const cols = Math.ceil(width / hexW) + 2
-    const rows = Math.ceil(height / dy) + 2
+  // При переходе в режим знакомств конкретного события — плавно фокусируемся на его здании
+  useEffect(() => {
+    if (mode === 'dating' && activeDatingEventId && mapRef.current) {
+      const targetEv = events.find((e) => e.id === activeDatingEventId)
+      if (targetEv?.lat && targetEv?.lng) {
+        mapRef.current.setView([targetEv.lat, targetEv.lng], 15.8, { animate: true })
+      }
+    }
+  }, [mode, activeDatingEventId, events])
 
+  // Мировые пиксели левого верхнего угла контейнера при текущем pan/zoom
+  const { originX, originY, zoom } = useMemo(() => {
+    const centerWorld = L.CRS.EPSG3857.latLngToPoint(
+      L.latLng(mapView.lat, mapView.lng),
+      mapView.zoom,
+    )
+    return {
+      originX: centerWorld.x - size.width / 2,
+      originY: centerWorld.y - size.height / 2,
+      zoom: mapView.zoom,
+    }
+  }, [mapView, size])
+
+  // Генерация только видимых сот, привязанных к координатам карты (двигаются вместе с Томском!)
+  const visibleHexCells = useMemo(() => {
+    const pad = HEX_RADIUS * 2.2
+    const rMin = Math.floor((originY - pad) / (1.5 * HEX_RADIUS))
+    const rMax = Math.ceil((originY + size.height + pad) / (1.5 * HEX_RADIUS))
     const cells = []
-    for (let row = -1; row < rows; row++) {
-      for (let col = -1; col < cols; col++) {
-        const cx = col * hexW + (Math.abs(row) % 2 === 1 ? hexW / 2 : 0)
-        const cy = row * dy
+
+    for (let r = rMin; r <= rMax; r++) {
+      const qMin = Math.floor((originX - pad) / (HEX_RADIUS * SQRT3) - r / 2) - 1
+      const qMax = Math.ceil((originX + size.width + pad) / (HEX_RADIUS * SQRT3) - r / 2) + 1
+      for (let q = qMin; q <= qMax; q++) {
+        const { wx, wy } = hexToWorldPixel(q, r, HEX_RADIUS)
+        const cx = wx - originX
+        const cy = wy - originY
         cells.push({
-          key: `${col}:${row}`,
-          col,
-          row,
+          key: `${q}:${r}`,
           cx,
           cy,
           points: buildHexPoints(cx, cy, HEX_RADIUS - 0.5),
         })
       }
     }
-    return { cells, hexW, width, height }
-  }, [size])
+    return cells
+  }, [originX, originY, size])
 
-  const { safeTop, safeBottom } = useMemo(() => {
-    if (mode === 'friends') {
-      return { safeTop: 158, safeBottom: friendsExpanded ? 415 : 345 }
-    }
-    if (mode === 'dating') {
-      return { safeTop: 215, safeBottom: 318 }
-    }
-    return { safeTop: showFilters ? 215 : 188, safeBottom: 268 }
-  }, [mode, showFilters, friendsExpanded])
-
-  const safeCells = useMemo(() => {
-    const { cells, width, height } = hexGrid
-    return cells.filter(
-      (c) => c.cx >= 48 && c.cx <= width - 48 && c.cy >= safeTop && c.cy <= height - safeBottom,
-    )
-  }, [hexGrid, safeTop, safeBottom])
-
-  // Фильтрация событий
+  // Фильтрация и привязка событий к реальным сотам Томска
   const visibleEvents = useMemo(() => {
     return events.filter((ev) => {
       if (hotOnly && ev.crowdLevel !== 'high' && ev.crowdLevel !== 'medium') return false
@@ -185,42 +341,44 @@ export default function MapWorkspace({
     })
   }, [events, hotOnly, eventFilter, eventQuery])
 
-  // Размещение событий в центрах сот
-  const placedEvents = useMemo(() => {
-    const chosen = pickSpacedCells(
-      safeCells,
-      visibleEvents.length,
-      hexGrid.hexW * 1.25,
-      layoutSeed + 1,
-    )
-    return visibleEvents.map((ev, idx) => ({
-      event: ev,
-      cell: chosen[idx] || safeCells[idx % Math.max(1, safeCells.length)],
-    }))
-  }, [visibleEvents, safeCells, hexGrid.hexW, layoutSeed])
+  const afishaBounds = useMemo(
+    () => ({
+      minX: 66,
+      maxX: size.width - 66,
+      minY: 185,
+      maxY: size.height - 275,
+    }),
+    [size],
+  )
 
-  // Фильтрация друзей
+  const placedEvents = useMemo(
+    () => assignGeoHexes(visibleEvents, zoom, originX, originY, size, afishaBounds),
+    [visibleEvents, zoom, originX, originY, size, afishaBounds],
+  )
+
+  // Фильтрация друзей и привязка к сотам Томска
   const visibleFriends = useMemo(() => {
     if (!friendQuery.trim()) return friends
     const q = friendQuery.trim().toLowerCase()
     return friends.filter((f) => `${f.name} ${f.locationText}`.toLowerCase().includes(q))
   }, [friends, friendQuery])
 
-  const placedFriends = useMemo(() => {
-    const mapSubset = visibleFriends.slice(0, 6)
-    const chosen = pickSpacedCells(
-      safeCells,
-      mapSubset.length,
-      hexGrid.hexW * 1.15,
-      layoutSeed + 7,
-    )
-    return mapSubset.map((fr, idx) => ({
-      friend: fr,
-      cell: chosen[idx] || safeCells[idx % Math.max(1, safeCells.length)],
-    }))
-  }, [visibleFriends, safeCells, hexGrid.hexW, layoutSeed])
+  const friendsBounds = useMemo(
+    () => ({
+      minX: 64,
+      maxX: size.width - 64,
+      minY: 165,
+      maxY: size.height - (friendsExpanded ? 410 : 335),
+    }),
+    [size, friendsExpanded],
+  )
 
-  // Знакомства и участники события (для Хакатона обязательно включаем жюри!)
+  const placedFriends = useMemo(
+    () => assignGeoHexes(visibleFriends.slice(0, 6), zoom, originX, originY, size, friendsBounds),
+    [visibleFriends, zoom, originX, originY, size, friendsBounds],
+  )
+
+  // Знакомства / участники события
   const activeEventForDating = useMemo(() => {
     if (activeDatingEventId) {
       return events.find((e) => e.id === activeDatingEventId) || events[0]
@@ -245,8 +403,10 @@ export default function MapWorkspace({
       pool = pool
         .filter((p) => !p.isJury)
         .slice(0, 6)
-        .map((p) => ({
+        .map((p, idx) => ({
           ...p,
+          lat: activeEventForDating.lat + ((idx % 3) - 1) * 0.0012,
+          lng: activeEventForDating.lng + (Math.floor(idx / 3) - 0.5) * 0.0022,
           eventId: activeEventForDating.id,
           eventTitle: activeEventForDating.shortTitle,
           eventFullTitle: activeEventForDating.title,
@@ -269,260 +429,92 @@ export default function MapWorkspace({
     return activePool.length ? activePool : pool
   }, [datingProfiles, activeDatingEventId, activeEventForDating, datingFilter, skippedIds])
 
-  const placedDating = useMemo(() => {
-    const chosen = pickSpacedCells(
-      safeCells,
-      datingList.length,
-      hexGrid.hexW * 1.05,
-      layoutSeed + 19,
-    )
-    return datingList.map((person, idx) => ({
-      person,
-      cell: chosen[idx] || safeCells[idx % Math.max(1, safeCells.length)],
-    }))
-  }, [datingList, safeCells, hexGrid.hexW, layoutSeed])
+  const datingBounds = useMemo(
+    () => ({
+      minX: 64,
+      maxX: size.width - 64,
+      minY: 185,
+      maxY: size.height - 305,
+    }),
+    [size],
+  )
 
-  const featuredPerson = placedDating[0]?.person || datingList[0] || datingProfiles[0]
+  const placedDating = useMemo(
+    () => assignGeoHexes(datingList, zoom, originX, originY, size, datingBounds),
+    [datingList, zoom, originX, originY, size, datingBounds],
+  )
+
+  const featuredPerson = placedDating[0]?.item || datingList[0] || datingProfiles[0]
 
   // Подсветка активных сот
   const activeHexMap = useMemo(() => {
     const map = new Map()
     if (mode === 'afisha') {
-      for (const item of placedEvents) {
-        if (item.cell)
-          map.set(item.cell.key, {
-            kind: 'event',
-            crowdLevel: item.event.crowdLevel,
-            item: item.event,
-          })
+      for (const entry of placedEvents) {
+        map.set(entry.key, {
+          kind: 'event',
+          crowdLevel: entry.item.crowdLevel,
+          item: entry.item,
+        })
       }
     } else if (mode === 'friends') {
-      for (const item of placedFriends) {
-        if (item.cell) map.set(item.cell.key, { kind: 'friend', item: item.friend })
+      for (const entry of placedFriends) {
+        map.set(entry.key, { kind: 'friend', item: entry.item })
       }
     } else if (mode === 'dating') {
-      for (const item of placedDating) {
-        if (item.cell) map.set(item.cell.key, { kind: 'dating', item: item.person })
+      for (const entry of placedDating) {
+        map.set(entry.key, { kind: 'dating', item: entry.item })
       }
     }
     return map
   }, [mode, placedEvents, placedFriends, placedDating])
 
+  // Точка «Моё местоположение» — прямо на перекрёстке Усова и Белинского (56.4638, 84.9575)
   const mePosition = useMemo(() => {
-    return { x: size.width * 0.44, y: Math.min(size.height * 0.49, size.height - 295) }
-  }, [size])
+    const pt = L.CRS.EPSG3857.latLngToPoint(L.latLng(56.4638, 84.9575), zoom)
+    return { x: pt.x - originX, y: pt.y - originY }
+  }, [zoom, originX, originY])
+
+  const handleRecenter = () => {
+    mapRef.current?.setView([TOMSK_CENTER.lat, TOMSK_CENTER.lng], TOMSK_CENTER.zoom, {
+      animate: true,
+    })
+    onShowToast?.('Перекрёсток Усова — Белинского')
+  }
 
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full bg-[#0C0D11] text-white overflow-hidden select-none"
+      className="relative w-full h-full bg-[#0D0F14] text-white overflow-hidden select-none"
     >
-      {/* Слой 1: Читаемая укрупнённая карта Томска (кварталы, проспекты, река Томь, парки, улицы) */}
-      <svg
-        className="absolute inset-0 w-full h-full pointer-events-none"
-        viewBox="0 0 390 844"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-      >
-        <rect width="390" height="844" fill="#0D0F14" />
+      {/* Слой 1: Живая интерактивная карта Томска (перетаскивание, зум, перекрёсток Усова—Белинского) */}
+      <div ref={mapHostRef} className="absolute inset-0 w-full h-full z-0" />
 
-        {/* Река Томь (слева-снизу диагональной дугой с набережной) */}
-        <path
-          d="M-55 370 C 18 355, 58 415, 78 510 C 98 610, 62 720, -35 860"
-          stroke="#0D2745"
-          strokeWidth="92"
-          strokeLinecap="round"
-          fill="none"
-        />
-        <path
-          d="M-55 370 C 18 355, 58 415, 78 510 C 98 610, 62 720, -35 860"
-          stroke="#153B66"
-          strokeWidth="62"
-          strokeLinecap="round"
-          fill="none"
-          opacity="0.55"
-        />
-        <path
-          d="M-10 395 C 46 392, 86 440, 102 522 C 118 610, 88 710, 10 855"
-          stroke="#274E7D"
-          strokeWidth="2.5"
-          fill="none"
-          opacity="0.6"
-        />
+      {/* Лёгкая тёмная вуаль, чтобы пины и соты читались контрастно поверх карты */}
+      <div className="absolute inset-0 bg-black/22 pointer-events-none z-[1]" />
 
-        {/* Крупные парки (Университетская роща, Городской сад, Лагерный сад) */}
-        <g>
-          <rect
-            x="230"
-            y="110"
-            width="126"
-            height="104"
-            rx="22"
-            fill="#112A1C"
-            stroke="#1F4D33"
-            strokeWidth="1.5"
-          />
-          <rect
-            x="16"
-            y="148"
-            width="92"
-            height="86"
-            rx="18"
-            fill="#112A1C"
-            stroke="#1F4D33"
-            strokeWidth="1.5"
-          />
-          <rect
-            x="196"
-            y="538"
-            width="148"
-            height="112"
-            rx="24"
-            fill="#112A1C"
-            stroke="#1F4D33"
-            strokeWidth="1.5"
-          />
-          {/* Кроны деревьев в парках */}
-          <circle cx="265" cy="148" r="14" fill="#173826" />
-          <circle cx="305" cy="166" r="18" fill="#173826" />
-          <circle cx="282" cy="188" r="11" fill="#173826" />
-          <circle cx="242" cy="586" r="18" fill="#173826" />
-          <circle cx="294" cy="602" r="22" fill="#173826" />
-          <circle cx="262" cy="624" r="13" fill="#173826" />
-        </g>
-
-        {/* Городские кварталы и корпуса (укрупнённая застройка, сразу видно структуру города) */}
-        <g fill="#171A23" stroke="#252938" strokeWidth="1.2">
-          {/* Кварталы центра */}
-          <rect x="122" y="88" width="84" height="54" rx="8" />
-          <rect x="124" y="164" width="82" height="68" rx="8" />
-          <rect x="228" y="232" width="68" height="54" rx="8" />
-          <rect x="308" y="232" width="64" height="54" rx="8" />
-          {/* Кварталы вокруг ТПУ / ул. Усова / пр. Кирова */}
-          <rect x="124" y="266" width="82" height="62" rx="8" />
-          <rect x="124" y="348" width="82" height="72" rx="8" />
-          <rect x="228" y="308" width="76" height="66" rx="8" />
-          <rect x="316" y="308" width="58" height="66" rx="8" />
-          {/* Бизнес-школа ТПУ / Корпус 7 — заметный силуэт здания */}
-          <rect x="228" y="394" width="88" height="64" rx="10" fill="#1C202E" stroke="#343B52" />
-          <rect x="328" y="394" width="46" height="64" rx="8" />
-          <rect x="126" y="446" width="80" height="64" rx="8" />
-          <rect x="116" y="544" width="66" height="62" rx="8" />
-          <rect x="92" y="630" width="88" height="68" rx="8" />
-        </g>
-
-        {/* Второстепенные улицы */}
-        <g stroke="#222634" strokeWidth="9" strokeLinecap="round" fill="none">
-          <path d="M-20 150 L 420 140" />
-          <path d="M-20 248 L 420 242" />
-          <path d="M-20 472 L 420 468" />
-          <path d="M-20 676 L 420 666" />
-          <path d="M98 -20 L 98 380" />
-          <path d="M304 -20 L 316 880" />
-        </g>
-
-        {/* Главные проспекты и мост через реку */}
-        <g stroke="#2F3446" strokeWidth="18" strokeLinecap="round" fill="none">
-          {/* пр. Ленина */}
-          <path d="M214 -20 L 210 880" />
-          {/* пр. Кирова + мост */}
-          <path d="M-30 336 L 420 326" />
-          {/* ул. Усова */}
-          <path d="M110 526 L 420 518" />
-        </g>
-
-        {/* Осевая разметка главных проспектов для чёткого считывания дорог */}
-        <g
-          stroke="#464E68"
-          strokeWidth="1.6"
-          strokeDasharray="6 8"
-          strokeLinecap="round"
-          fill="none"
-          opacity="0.7"
-        >
-          <path d="M214 -20 L 210 880" />
-          <path d="M-30 336 L 420 326" />
-          <path d="M110 526 L 420 518" />
-        </g>
-
-        {/* Площадь Новособорная / Кольцо на пересечении проспектов */}
-        <circle cx="213" cy="331" r="24" fill="#171A23" stroke="#2F3446" strokeWidth="10" />
-        <circle cx="213" cy="331" r="10" fill="#112A1C" stroke="#2A5E41" strokeWidth="1.5" />
-
-        {/* Подписи улиц и районов Томска */}
-        <g
-          fill="rgba(255, 255, 255, 0.34)"
-          fontFamily="Onest, sans-serif"
-          fontSize="9"
-          fontWeight="600"
-          letterSpacing="0.06em"
-        >
-          <text x="214" y="218" transform="rotate(-90 214 218)">
-            ПР. ЛЕНИНА
-          </text>
-          <text x="128" y="339">ПР. КИРОВА</text>
-          <text x="234" y="521">УЛ. УСОВА · ТПУ</text>
-          <text x="24" y="545" transform="rotate(-76 24 545)" fill="rgba(110, 180, 255, 0.45)">
-            Р. ТОМЬ
-          </text>
-          <text x="248" y="132" fontSize="8" fill="rgba(167, 252, 0, 0.36)">
-            ГОРСАД
-          </text>
-          <text x="216" y="564" fontSize="8" fill="rgba(167, 252, 0, 0.36)">
-            РОЩА ТПУ
-          </text>
-        </g>
-      </svg>
-
-      {/* Слой 2: Градиентное свечение под событиями / знакомствами */}
+      {/* Слой 2: Градиентное тепловое свечение под событиями (двигается вместе с картой) */}
       {mode === 'afisha' &&
-        placedEvents.map(({ event, cell }) =>
-          cell ? (
-            <div
-              key={`glow-${event.id}`}
-              className="absolute rounded-full blur-2xl pointer-events-none transition-all duration-500"
-              style={{
-                left: cell.cx,
-                top: cell.cy,
-                width: event.crowdLevel === 'high' ? 175 : event.crowdLevel === 'medium' ? 140 : 115,
-                height: event.crowdLevel === 'high' ? 175 : event.crowdLevel === 'medium' ? 140 : 115,
-                transform: 'translate(-50%, -50%)',
-                background: `radial-gradient(circle, ${event.glow} 0%, transparent 72%)`,
-              }}
-            />
-          ) : null,
-        )}
+        placedEvents.map(({ item: event, cx, cy }) => (
+          <div
+            key={`glow-${event.id}`}
+            className="absolute rounded-full blur-2xl pointer-events-none z-[2]"
+            style={{
+              left: cx,
+              top: cy,
+              width: event.crowdLevel === 'high' ? 168 : event.crowdLevel === 'medium' ? 136 : 112,
+              height: event.crowdLevel === 'high' ? 168 : event.crowdLevel === 'medium' ? 136 : 112,
+              transform: 'translate(-50%, -50%)',
+              background: `radial-gradient(circle, ${event.glow} 0%, transparent 72%)`,
+            }}
+          />
+        ))}
 
-      {mode === 'dating' && (
-        <div
-          className="absolute rounded-[32px] border border-dashed border-white/25 pointer-events-none"
-          style={{
-            top: 138,
-            bottom: 268,
-            left: '6%',
-            right: '6%',
-            background:
-              'radial-gradient(circle at 50% 50%, rgba(255, 52, 149, 0.22) 0%, rgba(167, 252, 0, 0.08) 55%, transparent 80%)',
-          }}
-        >
-          {activeEventForDating && (
-            <div className="inline-flex items-center gap-1.5 m-3 px-3 py-1 rounded-full bg-black/85 border border-[#2A2A30] text-[10px]">
-              <span className="font-display font-bold uppercase text-white">
-                {activeEventForDating.place}
-              </span>
-              <span className="text-[#8E8E96]">
-                {activeEventForDating.shortTitle} · {activeEventForDating.attendeesCount} чел.
-              </span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Слой 3: Чистая единая сетка одинаковых сот (БЕЗ иконок вышек) */}
+      {/* Слой 3: Единые гексагоны (соты), синхронизированные с картой (БЕЗ вышек) */}
       <svg
-        className="absolute inset-0 w-full h-full pointer-events-none"
-        width={hexGrid.width}
-        height={hexGrid.height}
+        className="absolute inset-0 w-full h-full pointer-events-none z-[3]"
+        width={size.width}
+        height={size.height}
         aria-hidden="true"
       >
         <defs>
@@ -547,29 +539,29 @@ export default function MapWorkspace({
             <stop offset="100%" stopColor="#00A37A" stopOpacity="0.06" />
           </radialGradient>
           <radialGradient id="hex-grad-person" cx="50%" cy="50%" r="65%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.16" />
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.18" />
             <stop offset="100%" stopColor="#FF3495" stopOpacity="0.04" />
           </radialGradient>
         </defs>
 
-        {hexGrid.cells.map((cell) => {
+        {visibleHexCells.map((cell) => {
           const active = activeHexMap.get(cell.key)
-          let fill = 'rgba(255, 255, 255, 0.01)'
-          let stroke = 'rgba(255, 255, 255, 0.12)'
-          let strokeWidth = 0.95
+          let fill = 'rgba(255, 255, 255, 0.008)'
+          let stroke = 'rgba(255, 255, 255, 0.14)'
+          let strokeWidth = 0.9
 
           if (active?.kind === 'event') {
             fill = `url(#hex-grad-${active.crowdLevel})`
             stroke = active.item.hexStroke
-            strokeWidth = 1.8
+            strokeWidth = 1.9
           } else if (active?.kind === 'friend') {
             fill = 'url(#hex-grad-person)'
-            stroke = 'rgba(0, 191, 255, 0.5)'
-            strokeWidth = 1.35
+            stroke = 'rgba(0, 191, 255, 0.58)'
+            strokeWidth = 1.4
           } else if (active?.kind === 'dating') {
             fill = 'url(#hex-grad-person)'
-            stroke = active.item.isJury ? 'rgba(167, 252, 0, 0.7)' : 'rgba(255, 52, 149, 0.5)'
-            strokeWidth = active.item.isJury ? 1.6 : 1.35
+            stroke = active.item.isJury ? 'rgba(167, 252, 0, 0.78)' : 'rgba(255, 52, 149, 0.58)'
+            strokeWidth = active.item.isJury ? 1.7 : 1.4
           }
 
           return (
@@ -584,7 +576,7 @@ export default function MapWorkspace({
         })}
       </svg>
 
-      {/* Синяя точка текущего пользователя (скрывается при Режиме призрака) */}
+      {/* Синяя точка текущего пользователя на перекрёстке Усова — Белинского */}
       {!ghostMode && (
         <div
           className="absolute pointer-events-none z-10"
@@ -594,17 +586,15 @@ export default function MapWorkspace({
             transform: 'translate(-50%, -50%)',
           }}
         >
-          <div className="w-14 h-14 rounded-full bg-[#00BFFF]/20 flex items-center justify-center animate-pulse-soft">
-            <div className="w-4 h-4 rounded-full bg-[#00BFFF] border-2 border-white shadow-lg" />
+          <div className="w-12 h-12 rounded-full bg-[#00BFFF]/22 flex items-center justify-center animate-pulse-soft">
+            <div className="w-3.5 h-3.5 rounded-full bg-[#00BFFF] border-2 border-white shadow-lg" />
           </div>
         </div>
       )}
 
-      {/* Слой 4: Пины внутри центров сот */}
-      {/* РЕЖИМ 02: События в сотах */}
+      {/* Слой 4: Кликабельные пины зданий и людей (синхронизированы с картой) */}
       {mode === 'afisha' &&
-        placedEvents.map(({ event, cell }) => {
-          if (!cell) return null
+        placedEvents.map(({ item: event, cx, cy }) => {
           const isJoined = joinedEventIds.includes(event.id)
           return (
             <button
@@ -613,14 +603,14 @@ export default function MapWorkspace({
               onClick={() => onSelectEvent(event)}
               className="absolute z-20 flex flex-col items-center group cursor-pointer active:scale-95 transition-transform"
               style={{
-                left: cell.cx,
-                top: cell.cy,
+                left: cx,
+                top: cy,
                 transform: 'translate(-50%, -50%)',
               }}
             >
               <div className="relative">
                 <div
-                  className={`relative w-12 h-12 rounded-[14px] border-2 shadow-xl flex items-center justify-center overflow-hidden ${
+                  className={`relative w-11 h-11 rounded-[13px] border-2 shadow-xl flex items-center justify-center overflow-hidden ${
                     event.isHackathon ? 'border-[#A7FC00]' : 'border-white/95'
                   }`}
                   style={{ background: event.gradient }}
@@ -634,7 +624,7 @@ export default function MapWorkspace({
                   </span>
                 )}
               </div>
-              <span className="mt-1 px-2 py-0.5 rounded-full bg-black/90 border border-[#2A2A30] text-[10px] whitespace-nowrap shadow-md">
+              <span className="mt-1 px-2 py-0.5 rounded-full bg-black/92 border border-[#2A2A30] text-[10px] whitespace-nowrap shadow-md">
                 <strong className="text-white font-semibold">{event.shortTitle}</strong>{' '}
                 <span className="text-[#8E8E96]">{event.attendeesLabel}</span>
               </span>
@@ -642,39 +632,34 @@ export default function MapWorkspace({
           )
         })}
 
-      {/* РЕЖИМ 04: Друзья в сотах */}
       {mode === 'friends' &&
-        placedFriends.map(({ friend, cell }) =>
-          cell ? (
-            <button
-              key={friend.id}
-              type="button"
-              onClick={() => onSelectFriend(friend)}
-              className="absolute z-20 flex flex-col items-center cursor-pointer active:scale-95 transition-transform"
-              style={{
-                left: cell.cx,
-                top: cell.cy,
-                transform: 'translate(-50%, -50%)',
-              }}
+        placedFriends.map(({ item: friend, cx, cy }) => (
+          <button
+            key={friend.id}
+            type="button"
+            onClick={() => onSelectFriend(friend)}
+            className="absolute z-20 flex flex-col items-center cursor-pointer active:scale-95 transition-transform"
+            style={{
+              left: cx,
+              top: cy,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className="w-11 h-11 rounded-full border-2 border-white shadow-xl flex items-center justify-center font-display font-bold text-[16px]"
+              style={{ background: friend.gradient }}
             >
-              <div
-                className="w-12 h-12 rounded-full border-2 border-white shadow-xl flex items-center justify-center font-display font-bold text-[17px]"
-                style={{ background: friend.gradient }}
-              >
-                {friend.initial}
-              </div>
-              <span className="mt-1 px-2 py-0.5 rounded-full bg-black/90 border border-[#2A2A30] text-[10px] whitespace-nowrap shadow-md">
-                <strong className="text-white font-semibold">{friend.shortName}</strong>{' '}
-                <span className="text-[#8E8E96]">{friend.mapBadge}</span>
-              </span>
-            </button>
-          ) : null,
-        )}
+              {friend.initial}
+            </div>
+            <span className="mt-1 px-2 py-0.5 rounded-full bg-black/92 border border-[#2A2A30] text-[10px] whitespace-nowrap shadow-md">
+              <strong className="text-white font-semibold">{friend.shortName}</strong>{' '}
+              <span className="text-[#8E8E96]">{friend.mapBadge}</span>
+            </span>
+          </button>
+        ))}
 
-      {/* РЕЖИМ 06: Знакомства и участники события (включая жюри с реальными фото) */}
       {mode === 'dating' &&
-        placedDating.map(({ person, cell }, idx) => {
-          if (!cell) return null
+        placedDating.map(({ item: person, cx, cy }, idx) => {
           const isMain = idx === 0
           return (
             <button
@@ -683,15 +668,15 @@ export default function MapWorkspace({
               onClick={() => onSelectPerson(person)}
               className="absolute z-20 flex flex-col items-center cursor-pointer active:scale-95 transition-transform"
               style={{
-                left: cell.cx,
-                top: cell.cy,
+                left: cx,
+                top: cy,
                 transform: 'translate(-50%, -50%)',
               }}
             >
               <div className="relative">
                 <div
                   className={`${
-                    isMain || person.isJury ? 'w-14 h-14 text-[20px]' : 'w-11 h-11 text-[16px]'
+                    isMain || person.isJury ? 'w-13 h-13 text-[19px]' : 'w-11 h-11 text-[15px]'
                   } rounded-full border-2 ${
                     person.isJury ? 'border-[#A7FC00]' : 'border-white'
                   } shadow-xl flex items-center justify-center font-display font-extrabold overflow-hidden`}
@@ -722,7 +707,7 @@ export default function MapWorkspace({
                 )}
               </div>
               {(isMain || person.isJury) && (
-                <span className="mt-1 px-2.5 py-0.5 rounded-full bg-black/90 border border-[#2A2A30] text-[10px] font-semibold whitespace-nowrap">
+                <span className="mt-1 px-2.5 py-0.5 rounded-full bg-black/92 border border-[#2A2A30] text-[10px] font-semibold whitespace-nowrap">
                   {person.shortName || person.name}
                   {person.isJury ? ' · Жюри' : `, ${person.age}`}
                 </span>
@@ -731,7 +716,7 @@ export default function MapWorkspace({
           )
         })}
 
-      {/* Слой 5: Верхние интерактивные панели */}
+      {/* Слой 5: Верхние интерактивные панели + кнопки зума/центра */}
       <div className="relative z-30 px-4 pt-3 pointer-events-none">
         {mode === 'afisha' && (
           <>
@@ -742,7 +727,7 @@ export default function MapWorkspace({
                   type="text"
                   value={eventQuery}
                   onChange={(e) => setEventQuery(e.target.value)}
-                  placeholder="Куда пойти сегодня?"
+                  placeholder="Куда пойти в Томске?"
                   className="w-full bg-transparent text-[14px] text-white placeholder:text-[#8E8E96] focus:outline-none"
                 />
               </div>
@@ -794,7 +779,7 @@ export default function MapWorkspace({
                   type="button"
                   onClick={() => {
                     onShuffleSession?.()
-                    onShowToast?.('События на карте обновлены')
+                    onShowToast?.('События в округе обновлены')
                   }}
                   className="px-3 py-1.5 rounded-full bg-[#141416]/95 border border-[#2A2A30] text-[11px] font-semibold text-[#A7FC00] flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95"
                 >
@@ -805,7 +790,7 @@ export default function MapWorkspace({
             )}
 
             <div className="flex items-start justify-between">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#141416]/90 border border-[#2A2A30]">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#141416]/92 border border-[#2A2A30]">
                 <span className="text-[11px] text-[#8E8E96]">Толпы</span>
                 <span
                   className="w-12 h-1.5 rounded-full"
@@ -873,7 +858,6 @@ export default function MapWorkspace({
                     : 'bg-[#141416]/95 border-[#2A2A30] text-white/85'
                 }`}
                 aria-label="Режим призрака"
-                title="Режим призрака"
               >
                 <Ghost className="w-5 h-5" />
               </button>
@@ -905,7 +889,6 @@ export default function MapWorkspace({
               </span>
             </div>
 
-            {/* Рабочие фильтры знакомств */}
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pointer-events-auto">
               {[
                 { id: 'all', label: 'Все' },
@@ -934,254 +917,280 @@ export default function MapWorkspace({
         )}
       </div>
 
+      {/* Правые кнопки управления подвижной картой: Приблизить / Отдалить / Усова—Белинского */}
+      <div className="absolute right-4 top-[178px] z-30 flex flex-col gap-1.5">
+        <button
+          type="button"
+          onClick={() => mapRef.current?.zoomIn(0.6)}
+          className="w-9 h-9 rounded-full bg-[#141416]/90 backdrop-blur-md border border-[#2A2A30] flex items-center justify-center text-white/90 hover:border-white/40 cursor-pointer active:scale-95"
+          aria-label="Приблизить карту"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => mapRef.current?.zoomOut(0.6)}
+          className="w-9 h-9 rounded-full bg-[#141416]/90 backdrop-blur-md border border-[#2A2A30] flex items-center justify-center text-white/90 hover:border-white/40 cursor-pointer active:scale-95"
+          aria-label="Отдалить карту"
+        >
+          <Minus className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={handleRecenter}
+          className="w-9 h-9 rounded-full bg-[#141416]/90 backdrop-blur-md border border-[#2A2A30] flex items-center justify-center text-[#00BFFF] hover:border-[#00BFFF] cursor-pointer active:scale-95"
+          aria-label="Центрировать на Усова — Белинского"
+          title="Перекрёсток Усова — Белинского"
+        >
+          <LocateFixed className="w-4 h-4" />
+        </button>
+      </div>
+
       {/* Слой 6: Нижние панели поверх карты + NavBar */}
-      <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2.5 pb-3 pt-2 bg-gradient-to-t from-black via-black/85 to-transparent">
-        {/* Нижняя карусель событий в режиме Афиша */}
-        {mode === 'afisha' && (
-          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 no-scrollbar">
-            {visibleEvents.length === 0 ? (
+      <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2.5 pb-3 pt-2 bg-gradient-to-t from-black via-black/85 to-transparent pointer-events-none">
+        <div className="pointer-events-auto">
+          {mode === 'afisha' && (
+            <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 no-scrollbar">
+              {visibleEvents.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEventQuery('')
+                    setHotOnly(false)
+                    setEventFilter('all')
+                  }}
+                  className="w-full rounded-[22px] bg-[#141416]/95 border border-[#2A2A30] p-4 text-center text-[13px] text-[#8E8E96] cursor-pointer"
+                >
+                  События по фильтру не найдены · <span className="text-white">Сбросить</span>
+                </button>
+              ) : (
+                visibleEvents.map((ev) => (
+                  <button
+                    key={`carousel-${ev.id}`}
+                    type="button"
+                    onClick={() => onSelectEvent(ev)}
+                    className={`snap-start shrink-0 w-[285px] rounded-[22px] bg-[#141416]/95 border p-3 flex items-center gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer ${
+                      ev.isHackathon ? 'border-[#A7FC00]/55' : 'border-[#2A2A30]'
+                    }`}
+                  >
+                    <div
+                      className="w-24 h-24 rounded-2xl relative overflow-hidden shrink-0 flex items-center justify-center"
+                      style={{ background: ev.gradient }}
+                    >
+                      <div className="absolute -right-4 -top-4 w-12 h-12 rounded-full bg-black" />
+                      <EventIcon type={ev.iconType} className="w-7 h-7 text-white relative z-10" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-bold text-[#A7FC00] tracking-wider uppercase mb-1">
+                        {ev.carouselTime}
+                      </p>
+                      <p className="font-display font-extrabold text-[12px] leading-tight uppercase line-clamp-2 mb-1">
+                        {ev.carouselTitle || ev.title}
+                      </p>
+                      <p className="text-[11px] text-[#8E8E96] mb-2 truncate">
+                        {ev.address ? `${ev.place} · ${ev.address}` : `${ev.distance}`}
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex -space-x-1.5">
+                          {ev.friendsAvatars.map((ch, i) => (
+                            <span
+                              key={i}
+                              className="w-5 h-5 rounded-full border border-[#141416] flex items-center justify-center text-[9px] font-bold"
+                              style={{
+                                background:
+                                  i === 0
+                                    ? 'linear-gradient(135deg,#FF3495,#6A1BFF)'
+                                    : i === 1
+                                      ? 'linear-gradient(135deg,#00BFFF,#1B2BFF)'
+                                      : 'linear-gradient(135deg,#FF8A3D,#FF3495)',
+                              }}
+                            >
+                              {ch}
+                            </span>
+                          ))}
+                        </div>
+                        <span className="text-[10px] text-[#8E8E96]">+{ev.friendsCount} друзей</span>
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )}
+
               <button
                 type="button"
                 onClick={() => {
-                  setEventQuery('')
-                  setHotOnly(false)
-                  setEventFilter('all')
+                  const hack = events.find((e) => e.isHackathon) || events[0]
+                  if (hack) {
+                    onShowToast?.('Приходи на событие с картой — начислим +5 ГБ')
+                    onSelectEvent(hack)
+                  }
                 }}
-                className="w-full rounded-[22px] bg-[#141416]/95 border border-[#2A2A30] p-4 text-center text-[13px] text-[#8E8E96] cursor-pointer"
+                className="snap-start shrink-0 w-[210px] rounded-[22px] bg-[#141416]/95 border border-[#FF3495]/60 p-3.5 flex flex-col justify-between text-left cursor-pointer active:scale-[0.98] transition-transform"
               >
-                События по фильтру не найдены · <span className="text-white">Сбросить</span>
-              </button>
-            ) : (
-              visibleEvents.map((ev) => (
-                <button
-                  key={`carousel-${ev.id}`}
-                  type="button"
-                  onClick={() => onSelectEvent(ev)}
-                  className={`snap-start shrink-0 w-[285px] rounded-[22px] bg-[#141416]/95 border p-3 flex items-center gap-3 text-left active:scale-[0.98] transition-transform cursor-pointer ${
-                    ev.isHackathon ? 'border-[#A7FC00]/55' : 'border-[#2A2A30]'
-                  }`}
-                >
-                  <div
-                    className="w-24 h-24 rounded-2xl relative overflow-hidden shrink-0 flex items-center justify-center"
-                    style={{ background: ev.gradient }}
-                  >
-                    <div className="absolute -right-4 -top-4 w-12 h-12 rounded-full bg-black" />
-                    <EventIcon type={ev.iconType} className="w-7 h-7 text-white relative z-10" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold text-[#A7FC00] tracking-wider uppercase mb-1">
-                      {ev.carouselTime}
-                    </p>
-                    <p className="font-display font-extrabold text-[12px] leading-tight uppercase line-clamp-2 mb-1">
-                      {ev.carouselTitle || ev.title}
-                    </p>
-                    <p className="text-[11px] text-[#8E8E96] mb-2 truncate">
-                      {ev.address ? `${ev.address}` : `${ev.distance} · ${ev.crowdLabel.toLowerCase()}`}
-                    </p>
-                    <div className="flex items-center gap-1.5">
-                      <div className="flex -space-x-1.5">
-                        {ev.friendsAvatars.map((ch, i) => (
-                          <span
-                            key={i}
-                            className="w-5 h-5 rounded-full border border-[#141416] flex items-center justify-center text-[9px] font-bold"
-                            style={{
-                              background:
-                                i === 0
-                                  ? 'linear-gradient(135deg,#FF3495,#6A1BFF)'
-                                  : i === 1
-                                    ? 'linear-gradient(135deg,#00BFFF,#1B2BFF)'
-                                    : 'linear-gradient(135deg,#FF8A3D,#FF3495)',
-                            }}
-                          >
-                            {ch}
-                          </span>
-                        ))}
-                      </div>
-                      <span className="text-[10px] text-[#8E8E96]">+{ev.friendsCount} друзей</span>
-                    </div>
-                  </div>
-                </button>
-              ))
-            )}
-
-            {/* Промо-карточка Т2 (теперь кликабельная — открывает Хакатон / бонус) */}
-            <button
-              type="button"
-              onClick={() => {
-                const hack = events.find((e) => e.isHackathon) || events[0]
-                if (hack) {
-                  onShowToast?.('Приходи на событие с картой — начислим +5 ГБ')
-                  onSelectEvent(hack)
-                }
-              }}
-              className="snap-start shrink-0 w-[210px] rounded-[22px] bg-[#141416]/95 border border-[#FF3495]/60 p-3.5 flex flex-col justify-between text-left cursor-pointer active:scale-[0.98] transition-transform"
-            >
-              <T2Logo className="w-9 h-6" />
-              <div>
-                <p className="font-display font-extrabold text-[12px] leading-tight uppercase mb-1">
-                  Сходи на событие — +5 ГБ в подарок
-                </p>
-                <p className="text-[11px] text-[#8E8E96]">Для абонентов t2 →</p>
-              </div>
-            </button>
-          </div>
-        )}
-
-        {/* Нижняя шторка «Друзья рядом» в режиме Друзья */}
-        {mode === 'friends' && (
-          <div className="mx-0 rounded-t-[24px] bg-[#141416]/95 border-t border-[#2A2A30] px-4 pt-2.5 pb-1">
-            <div className="w-9 h-1 rounded-full bg-[#2A2A30] mx-auto mb-2.5" />
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-baseline gap-2">
-                <h2 className="font-display font-extrabold text-[15px] uppercase">
-                  ДРУЗЬЯ РЯДОМ
-                </h2>
-                <span className="text-[14px] font-bold text-[#8E8E96]">
-                  {visibleFriends.length}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setFriendsExpanded((v) => !v)}
-                className="text-[12px] text-[#FF3495] font-semibold cursor-pointer"
-              >
-                {friendsExpanded ? 'Свернуть' : `Все ${visibleFriends.length}`}
+                <T2Logo className="w-9 h-6" />
+                <div>
+                  <p className="font-display font-extrabold text-[12px] leading-tight uppercase mb-1">
+                    Сходи на событие — +5 ГБ в подарок
+                  </p>
+                  <p className="text-[11px] text-[#8E8E96]">Для абонентов t2 →</p>
+                </div>
               </button>
             </div>
+          )}
 
-            <div
-              className={`overflow-y-auto space-y-2.5 pb-1 no-scrollbar transition-all ${
-                friendsExpanded ? 'max-h-[215px]' : 'max-h-[135px]'
-              }`}
-            >
-              {visibleFriends.map((fr) => (
-                <div
-                  key={`list-${fr.id}`}
-                  onClick={() => onSelectFriend(fr)}
-                  className="flex items-center justify-between gap-2.5 cursor-pointer active:opacity-80"
+          {mode === 'friends' && (
+            <div className="mx-0 rounded-t-[24px] bg-[#141416]/95 border-t border-[#2A2A30] px-4 pt-2.5 pb-1">
+              <div className="w-9 h-1 rounded-full bg-[#2A2A30] mx-auto mb-2.5" />
+              <div className="flex items-center justify-between mb-2.5">
+                <div className="flex items-baseline gap-2">
+                  <h2 className="font-display font-extrabold text-[15px] uppercase">
+                    ДРУЗЬЯ РЯДОМ
+                  </h2>
+                  <span className="text-[14px] font-bold text-[#8E8E96]">
+                    {visibleFriends.length}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFriendsExpanded((v) => !v)}
+                  className="text-[12px] text-[#FF3495] font-semibold cursor-pointer"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-[15px] shrink-0"
-                      style={{ background: fr.gradient }}
-                    >
-                      {fr.initial}
+                  {friendsExpanded ? 'Свернуть' : `Все ${visibleFriends.length}`}
+                </button>
+              </div>
+
+              <div
+                className={`overflow-y-auto space-y-2.5 pb-1 no-scrollbar transition-all ${
+                  friendsExpanded ? 'max-h-[215px]' : 'max-h-[135px]'
+                }`}
+              >
+                {visibleFriends.map((fr) => (
+                  <div
+                    key={`list-${fr.id}`}
+                    onClick={() => onSelectFriend(fr)}
+                    className="flex items-center justify-between gap-2.5 cursor-pointer active:opacity-80"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-[15px] shrink-0"
+                        style={{ background: fr.gradient }}
+                      >
+                        {fr.initial}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[14px] truncate">{fr.name}</p>
+                        <p className="text-[11px] text-[#8E8E96] truncate">{fr.locationText}</p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-[14px] truncate">{fr.name}</p>
-                      <p className="text-[11px] text-[#8E8E96] truncate">{fr.locationText}</p>
+                    <div
+                      className="flex items-center gap-1.5 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onCallFriend?.(fr)}
+                        className="w-8 h-8 rounded-full bg-[#1E1E22] border border-[#2A2A30] flex items-center justify-center text-white/85 hover:border-white/40 cursor-pointer active:scale-95"
+                        aria-label={`Позвонить ${fr.shortName}`}
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChatFriend?.(fr)}
+                        className="w-8 h-8 rounded-full bg-[#1E1E22] border border-[#2A2A30] flex items-center justify-center text-white/85 hover:border-white/40 cursor-pointer active:scale-95"
+                        aria-label={`Написать ${fr.shortName}`}
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {mode === 'dating' && featuredPerson && (
+            <div className="px-4">
+              <div
+                onClick={() => onSelectPerson(featuredPerson)}
+                className="rounded-[22px] bg-[#141416]/95 border border-[#2A2A30] p-3 flex items-center gap-3.5 cursor-pointer active:scale-[0.99] transition-transform"
+              >
+                <div
+                  className="w-24 h-28 rounded-2xl flex items-end p-2.5 shrink-0 overflow-hidden relative"
+                  style={{ background: featuredPerson.gradient }}
+                >
+                  {featuredPerson.photo ? (
+                    <img
+                      src={featuredPerson.photo}
+                      alt={featuredPerson.name}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-display font-black text-[28px] leading-none text-white">
+                      {featuredPerson.initial}
+                    </span>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="font-display font-extrabold text-[16px] uppercase truncate">
+                    {featuredPerson.name}
+                    {featuredPerson.isJury ? '' : `, ${featuredPerson.age}`}
+                  </p>
+                  <p className="text-[11px] text-[#8E8E96] mt-0.5 mb-2 truncate">
+                    {featuredPerson.isJury
+                      ? featuredPerson.role
+                      : `Тоже идёт · ${featuredPerson.arrivalTime}`}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 mb-2.5">
+                    {featuredPerson.tags.slice(0, 3).map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2.5 py-0.5 rounded-full bg-[#1E1E22] border border-[#2A2A30] text-[10px]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
                   <div
-                    className="flex items-center gap-1.5 shrink-0"
+                    className="flex items-center gap-2"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
                       type="button"
-                      onClick={() => onCallFriend?.(fr)}
+                      onClick={() => {
+                        setSkippedIds((prev) => [...prev, featuredPerson.id])
+                        onShowToast?.('Следующий участник')
+                      }}
                       className="w-8 h-8 rounded-full bg-[#1E1E22] border border-[#2A2A30] flex items-center justify-center text-white/85 hover:border-white/40 cursor-pointer active:scale-95"
-                      aria-label={`Позвонить ${fr.shortName}`}
+                      aria-label="Пропустить"
                     >
-                      <Phone className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => onChatFriend?.(fr)}
-                      className="w-8 h-8 rounded-full bg-[#1E1E22] border border-[#2A2A30] flex items-center justify-center text-white/85 hover:border-white/40 cursor-pointer active:scale-95"
-                      aria-label={`Написать ${fr.shortName}`}
+                      onClick={() => onQuickLikePerson?.(featuredPerson)}
+                      className="w-9 h-9 rounded-full bg-[#FF3495] flex items-center justify-center text-white cursor-pointer active:scale-95 shadow-md shadow-[#FF3495]/30"
+                      aria-label="Лайк"
                     >
-                      <MessageSquare className="w-3.5 h-3.5" />
+                      <Heart className="w-4 h-4 fill-white" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onQuickGiftPerson?.(featuredPerson)}
+                      className="w-8 h-8 rounded-full bg-[#1E1E22] border border-[#A7FC00]/45 flex items-center justify-center text-[#A7FC00] cursor-pointer active:scale-95"
+                      aria-label="Подарить ГБ"
+                    >
+                      <Gift className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Нижняя карточка превью кандидата в режиме Знакомства */}
-        {mode === 'dating' && featuredPerson && (
-          <div className="px-4">
-            <div
-              onClick={() => onSelectPerson(featuredPerson)}
-              className="rounded-[22px] bg-[#141416]/95 border border-[#2A2A30] p-3 flex items-center gap-3.5 cursor-pointer active:scale-[0.99] transition-transform"
-            >
-              <div
-                className="w-24 h-28 rounded-2xl flex items-end p-2.5 shrink-0 overflow-hidden relative"
-                style={{ background: featuredPerson.gradient }}
-              >
-                {featuredPerson.photo ? (
-                  <img
-                    src={featuredPerson.photo}
-                    alt={featuredPerson.name}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="font-display font-black text-[28px] leading-none text-white">
-                    {featuredPerson.initial}
-                  </span>
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="font-display font-extrabold text-[16px] uppercase truncate">
-                  {featuredPerson.name}
-                  {featuredPerson.isJury ? '' : `, ${featuredPerson.age}`}
-                </p>
-                <p className="text-[11px] text-[#8E8E96] mt-0.5 mb-2 truncate">
-                  {featuredPerson.isJury
-                    ? featuredPerson.role
-                    : `Тоже идёт · ${featuredPerson.arrivalTime}`}
-                </p>
-                <div className="flex flex-wrap gap-1.5 mb-2.5">
-                  {featuredPerson.tags.slice(0, 3).map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-2.5 py-0.5 rounded-full bg-[#1E1E22] border border-[#2A2A30] text-[10px]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-                <div
-                  className="flex items-center gap-2"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSkippedIds((prev) => [...prev, featuredPerson.id])
-                      onShowToast?.('Следующий участник')
-                    }}
-                    className="w-8 h-8 rounded-full bg-[#1E1E22] border border-[#2A2A30] flex items-center justify-center text-white/85 hover:border-white/40 cursor-pointer active:scale-95"
-                    aria-label="Пропустить"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onQuickLikePerson?.(featuredPerson)}
-                    className="w-9 h-9 rounded-full bg-[#FF3495] flex items-center justify-center text-white cursor-pointer active:scale-95 shadow-md shadow-[#FF3495]/30"
-                    aria-label="Лайк"
-                  >
-                    <Heart className="w-4 h-4 fill-white" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onQuickGiftPerson?.(featuredPerson)}
-                    className="w-8 h-8 rounded-full bg-[#1E1E22] border border-[#A7FC00]/45 flex items-center justify-center text-[#A7FC00] cursor-pointer active:scale-95"
-                    aria-label="Подарить ГБ"
-                  >
-                    <Gift className="w-3.5 h-3.5" />
-                  </button>
-                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Нижний NavBar */}
-        <div className="px-4">
+        <div className="px-4 pointer-events-auto">
           <TabBar activeTab={mode} onSelectTab={onSelectTab} />
         </div>
       </div>

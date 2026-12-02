@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 @layer base {
   :root {
@@ -49,4 +50,14 @@
 
 .animate-pulse-soft {
   animation: pulseSoft 2.6s ease-in-out infinite;
+}
+
+/* Тёмный стиль карты Томска для Leaflet */
+.leaflet-container {
+  background: #0d0f14;
+  font-family: var(--font-sans);
+}
+
+.tomsk-tile-pane {
+  filter: invert(92%) hue-rotate(180deg) brightness(0.96) contrast(1.12) saturate(0.65);
 }
