@@ -27,8 +27,18 @@ import { TOMSK_CENTER } from '../data/mockData'
 import { TabBar } from '../components/TabBar'
 import { T2Logo } from '../components/T2Logo'
 
-const HEX_RADIUS = 40 // Единый размер соты в пикселях экрана
+const HEX_RADIUS = 38 // Единый размер соты на карте
 const SQRT3 = Math.sqrt(3)
+const BELINSKOGO_51_COORDS = { lat: 56.463575, lng: 84.95718 }
+
+const EVENT_RING_OFFSETS = [
+  { dLat: 0.002, dLng: 0 },
+  { dLat: 0.0014, dLng: -0.0025 },
+  { dLat: 0.0014, dLng: 0.0024 },
+  { dLat: 0.0002, dLng: 0.0001 },
+  { dLat: -0.0005, dLng: -0.0024 },
+  { dLat: -0.0005, dLng: 0.0025 },
+]
 
 function hexToWorldPixel(q, r, radius) {
   return {
@@ -68,85 +78,16 @@ function buildHexPoints(cx, cy, r) {
   return pts.join(' ')
 }
 
-// Спираль поиска ближайшей свободной соты с гарантированным разносом (чтобы пины и подписи не налезали)
-const SPIRAL_OFFSETS = (() => {
-  const list = [[0, 0]]
-  for (let ring = 1; ring <= 4; ring++) {
-    for (let dq = -ring; dq <= ring; dq++) {
-      for (let dr = -ring; dr <= ring; dr++) {
-        if (Math.abs(dq + dr) <= ring && (dq !== 0 || dr !== 0)) {
-          list.push([dq, dr])
-        }
-      }
-    }
-  }
-  return list
-})()
-
-function assignGeoHexes(
-  items,
-  zoom,
-  originX,
-  originY,
-  viewSize = null,
-  bounds = null,
-  minPixelDist = HEX_RADIUS * 2.25,
-) {
-  const placed = []
-  const centerWorld = L.CRS.EPSG3857.latLngToPoint(
-    L.latLng(TOMSK_CENTER.lat, TOMSK_CENTER.lng),
-    zoom,
-  )
-  const initOriginX = viewSize ? centerWorld.x - viewSize.width / 2 : originX
-  const initOriginY = viewSize ? centerWorld.y - viewSize.height / 2 : originY
-
+/** Проецирует маркеры строго по их географическим координатам (не смещаются при смене зума). */
+function projectGeoMarkers(items, zoom, originX, originY, gridAnchor) {
   return items.map((item) => {
     const worldPt = L.CRS.EPSG3857.latLngToPoint(L.latLng(item.lat, item.lng), zoom)
-    const baseHex = worldPixelToHex(worldPt.x, worldPt.y, HEX_RADIUS)
-    let chosen = baseHex
-    let chosenWorld = hexToWorldPixel(chosen.q, chosen.r, HEX_RADIUS)
-
-    // Сортируем кандидатов по расстоянию от исходной точки, учитывая безопасные поля стартового экрана
-    // (при сдвиге карты пины остаются жёстко привязанными к выбранным сотам зданий)
-    const candidates = SPIRAL_OFFSETS.map(([dq, dr]) => {
-      const candidate = { q: baseHex.q + dq, r: baseHex.r + dr }
-      const cw = hexToWorldPixel(candidate.q, candidate.r, HEX_RADIUS)
-      const distFromOrig = Math.hypot(cw.wx - worldPt.x, cw.wy - worldPt.y)
-      const distFromCenter = Math.hypot(cw.wx - centerWorld.x, cw.wy - centerWorld.y)
-
-      let boundsPenalty = 0
-      if (bounds) {
-        const sx = cw.wx - initOriginX
-        const sy = cw.wy - initOriginY
-        if (sx < bounds.minX || sx > bounds.maxX || sy < bounds.minY || sy > bounds.maxY) {
-          boundsPenalty = 360
-        }
-      }
-
-      return {
-        candidate,
-        cw,
-        score: distFromOrig + distFromCenter * 0.25 + boundsPenalty,
-      }
-    }).sort((a, b) => a.score - b.score)
-
-    for (const entry of candidates) {
-      const tooClose = placed.some(
-        (p) => Math.hypot(p.wx - entry.cw.wx, p.wy - entry.cw.wy) < minPixelDist,
-      )
-      if (!tooClose) {
-        chosen = entry.candidate
-        chosenWorld = entry.cw
-        break
-      }
-    }
-
-    placed.push(chosenWorld)
+    const hex = worldPixelToHex(worldPt.x - gridAnchor.x, worldPt.y - gridAnchor.y, HEX_RADIUS)
     return {
       item,
-      key: `${chosen.q}:${chosen.r}`,
-      cx: chosenWorld.wx - originX,
-      cy: chosenWorld.wy - originY,
+      key: `${hex.q}:${hex.r}`,
+      cx: worldPt.x - originX,
+      cy: worldPt.y - originY,
     }
   })
 }
@@ -221,7 +162,7 @@ export default function MapWorkspace({
       center: [TOMSK_CENTER.lat, TOMSK_CENTER.lng],
       zoom: TOMSK_CENTER.zoom,
       zoomSnap: 0.2,
-      zoomDelta: 0.5,
+      zoomDelta: 0.4,
       minZoom: 13.8,
       maxZoom: 18,
       zoomControl: false,
@@ -288,7 +229,7 @@ export default function MapWorkspace({
     }
   }, [mode, activeDatingEventId, events])
 
-  // Мировые пиксели левого верхнего угла контейнера при текущем pan/zoom
+  // Мировые пиксели левого верхнего угла контейнера и якоря Белинского, 51 при текущем pan/zoom
   const { originX, originY, zoom } = useMemo(() => {
     const centerWorld = L.CRS.EPSG3857.latLngToPoint(
       L.latLng(mapView.lat, mapView.lng),
@@ -301,20 +242,31 @@ export default function MapWorkspace({
     }
   }, [mapView, size])
 
-  // Генерация только видимых сот, привязанных к координатам карты (двигаются вместе с Томском!)
+  const gridAnchor = useMemo(
+    () =>
+      L.CRS.EPSG3857.latLngToPoint(
+        L.latLng(BELINSKOGO_51_COORDS.lat, BELINSKOGO_51_COORDS.lng),
+        zoom,
+      ),
+    [zoom],
+  )
+
+  // Генерация видимых сот, отцентрованных на Бизнес-инкубаторе ТПУ (ул. Белинского, 51)
   const visibleHexCells = useMemo(() => {
+    const relOriginX = originX - gridAnchor.x
+    const relOriginY = originY - gridAnchor.y
     const pad = HEX_RADIUS * 2.2
-    const rMin = Math.floor((originY - pad) / (1.5 * HEX_RADIUS))
-    const rMax = Math.ceil((originY + size.height + pad) / (1.5 * HEX_RADIUS))
+    const rMin = Math.floor((relOriginY - pad) / (1.5 * HEX_RADIUS))
+    const rMax = Math.ceil((relOriginY + size.height + pad) / (1.5 * HEX_RADIUS))
     const cells = []
 
     for (let r = rMin; r <= rMax; r++) {
-      const qMin = Math.floor((originX - pad) / (HEX_RADIUS * SQRT3) - r / 2) - 1
-      const qMax = Math.ceil((originX + size.width + pad) / (HEX_RADIUS * SQRT3) - r / 2) + 1
+      const qMin = Math.floor((relOriginX - pad) / (HEX_RADIUS * SQRT3) - r / 2) - 1
+      const qMax = Math.ceil((relOriginX + size.width + pad) / (HEX_RADIUS * SQRT3) - r / 2) + 1
       for (let q = qMin; q <= qMax; q++) {
         const { wx, wy } = hexToWorldPixel(q, r, HEX_RADIUS)
-        const cx = wx - originX
-        const cy = wy - originY
+        const cx = wx - relOriginX
+        const cy = wy - relOriginY
         cells.push({
           key: `${q}:${r}`,
           cx,
@@ -324,9 +276,9 @@ export default function MapWorkspace({
       }
     }
     return cells
-  }, [originX, originY, size])
+  }, [originX, originY, gridAnchor, size])
 
-  // Фильтрация и привязка событий к реальным сотам Томска
+  // Фильтрация событий (пины жёстко закреплены на реальных зданиях и не скачут при зуме)
   const visibleEvents = useMemo(() => {
     return events.filter((ev) => {
       if (hotOnly && ev.crowdLevel !== 'high' && ev.crowdLevel !== 'medium') return false
@@ -341,41 +293,21 @@ export default function MapWorkspace({
     })
   }, [events, hotOnly, eventFilter, eventQuery])
 
-  const afishaBounds = useMemo(
-    () => ({
-      minX: 66,
-      maxX: size.width - 66,
-      minY: 185,
-      maxY: size.height - 275,
-    }),
-    [size],
-  )
-
   const placedEvents = useMemo(
-    () => assignGeoHexes(visibleEvents, zoom, originX, originY, size, afishaBounds),
-    [visibleEvents, zoom, originX, originY, size, afishaBounds],
+    () => projectGeoMarkers(visibleEvents, zoom, originX, originY, gridAnchor),
+    [visibleEvents, zoom, originX, originY, gridAnchor],
   )
 
-  // Фильтрация друзей и привязка к сотам Томска
+  // Фильтрация друзей и жёсткая привязка к геокоординатам
   const visibleFriends = useMemo(() => {
     if (!friendQuery.trim()) return friends
     const q = friendQuery.trim().toLowerCase()
     return friends.filter((f) => `${f.name} ${f.locationText}`.toLowerCase().includes(q))
   }, [friends, friendQuery])
 
-  const friendsBounds = useMemo(
-    () => ({
-      minX: 64,
-      maxX: size.width - 64,
-      minY: 165,
-      maxY: size.height - (friendsExpanded ? 410 : 335),
-    }),
-    [size, friendsExpanded],
-  )
-
   const placedFriends = useMemo(
-    () => assignGeoHexes(visibleFriends.slice(0, 6), zoom, originX, originY, size, friendsBounds),
-    [visibleFriends, zoom, originX, originY, size, friendsBounds],
+    () => projectGeoMarkers(visibleFriends.slice(0, 6), zoom, originX, originY, gridAnchor),
+    [visibleFriends, zoom, originX, originY, gridAnchor],
   )
 
   // Знакомства / участники события
@@ -403,16 +335,19 @@ export default function MapWorkspace({
       pool = pool
         .filter((p) => !p.isJury)
         .slice(0, 6)
-        .map((p, idx) => ({
-          ...p,
-          lat: activeEventForDating.lat + ((idx % 3) - 1) * 0.0012,
-          lng: activeEventForDating.lng + (Math.floor(idx / 3) - 0.5) * 0.0022,
-          eventId: activeEventForDating.id,
-          eventTitle: activeEventForDating.shortTitle,
-          eventFullTitle: activeEventForDating.title,
-          eventPlace: activeEventForDating.place,
-          eventTime: activeEventForDating.time.toLowerCase(),
-        }))
+        .map((p, idx) => {
+          const offset = EVENT_RING_OFFSETS[idx % EVENT_RING_OFFSETS.length]
+          return {
+            ...p,
+            lat: activeEventForDating.lat + offset.dLat,
+            lng: activeEventForDating.lng + offset.dLng,
+            eventId: activeEventForDating.id,
+            eventTitle: activeEventForDating.shortTitle,
+            eventFullTitle: activeEventForDating.title,
+            eventPlace: activeEventForDating.place,
+            eventTime: activeEventForDating.time.toLowerCase(),
+          }
+        })
     } else {
       pool = pool.slice(0, 7)
     }
@@ -429,19 +364,9 @@ export default function MapWorkspace({
     return activePool.length ? activePool : pool
   }, [datingProfiles, activeDatingEventId, activeEventForDating, datingFilter, skippedIds])
 
-  const datingBounds = useMemo(
-    () => ({
-      minX: 64,
-      maxX: size.width - 64,
-      minY: 185,
-      maxY: size.height - 305,
-    }),
-    [size],
-  )
-
   const placedDating = useMemo(
-    () => assignGeoHexes(datingList, zoom, originX, originY, size, datingBounds),
-    [datingList, zoom, originX, originY, size, datingBounds],
+    () => projectGeoMarkers(datingList, zoom, originX, originY, gridAnchor),
+    [datingList, zoom, originX, originY, gridAnchor],
   )
 
   const featuredPerson = placedDating[0]?.item || datingList[0] || datingProfiles[0]
@@ -469,9 +394,9 @@ export default function MapWorkspace({
     return map
   }, [mode, placedEvents, placedFriends, placedDating])
 
-  // Точка «Моё местоположение» — прямо на перекрёстке Усова и Белинского (56.4638, 84.9575)
+  // Точка «Моё местоположение» — на перекрёстке Усова — Белинского напротив входа в Б51
   const mePosition = useMemo(() => {
-    const pt = L.CRS.EPSG3857.latLngToPoint(L.latLng(56.4638, 84.9575), zoom)
+    const pt = L.CRS.EPSG3857.latLngToPoint(L.latLng(56.46405, 84.95795), zoom)
     return { x: pt.x - originX, y: pt.y - originY }
   }, [zoom, originX, originY])
 
@@ -605,7 +530,7 @@ export default function MapWorkspace({
               style={{
                 left: cx,
                 top: cy,
-                transform: 'translate(-50%, -50%)',
+                transform: 'translate(-50%, -22px)',
               }}
             >
               <div className="relative">
@@ -642,7 +567,7 @@ export default function MapWorkspace({
             style={{
               left: cx,
               top: cy,
-              transform: 'translate(-50%, -50%)',
+              transform: 'translate(-50%, -22px)',
             }}
           >
             <div
@@ -670,7 +595,8 @@ export default function MapWorkspace({
               style={{
                 left: cx,
                 top: cy,
-                transform: 'translate(-50%, -50%)',
+                transform:
+                  isMain || person.isJury ? 'translate(-50%, -26px)' : 'translate(-50%, -22px)',
               }}
             >
               <div className="relative">
@@ -759,7 +685,7 @@ export default function MapWorkspace({
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-2.5 pointer-events-auto">
                 {[
                   { id: 'all', label: 'Все' },
-                  { id: 'hackathon', label: 'Кейс-хакатон' },
+                  { id: 'hackathon', label: 'Кейс-чемпионат' },
                   { id: 'free', label: 'Бесплатно' },
                 ].map((chip) => (
                   <button
@@ -921,7 +847,7 @@ export default function MapWorkspace({
       <div className="absolute right-4 top-[178px] z-30 flex flex-col gap-1.5">
         <button
           type="button"
-          onClick={() => mapRef.current?.zoomIn(0.6)}
+          onClick={() => mapRef.current?.zoomIn(0.4)}
           className="w-9 h-9 rounded-full bg-[#141416]/90 backdrop-blur-md border border-[#2A2A30] flex items-center justify-center text-white/90 hover:border-white/40 cursor-pointer active:scale-95"
           aria-label="Приблизить карту"
         >
@@ -929,7 +855,7 @@ export default function MapWorkspace({
         </button>
         <button
           type="button"
-          onClick={() => mapRef.current?.zoomOut(0.6)}
+          onClick={() => mapRef.current?.zoomOut(0.4)}
           className="w-9 h-9 rounded-full bg-[#141416]/90 backdrop-blur-md border border-[#2A2A30] flex items-center justify-center text-white/90 hover:border-white/40 cursor-pointer active:scale-95"
           aria-label="Отдалить карту"
         >

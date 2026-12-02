@@ -4,9 +4,9 @@ import alexPhoto from '../assets/jury/alexander-krasnykh.jpg'
 // Единый контракт данных и реальные координаты Томска (район Усова — Белинского — Кирова)
 
 export const TOMSK_CENTER = {
-  lat: 56.4644,
-  lng: 84.9558,
-  zoom: 14.5,
+  lat: 56.4638,
+  lng: 84.9571,
+  zoom: 15.6,
 }
 
 export const CROWD_STYLES = {
@@ -99,8 +99,8 @@ export const JURY_PARTICIPANTS = [
     sharedEvents: 4,
     sharedFriends: 8,
     phone: '+7 9•• •••-51-00',
-    lat: 56.4639,
-    lng: 84.9565,
+    lat: 56.46485,
+    lng: 84.9557,
   },
   {
     id: 'jury-alex',
@@ -136,15 +136,15 @@ export const JURY_PARTICIPANTS = [
     sharedEvents: 5,
     sharedFriends: 12,
     phone: '+7 9•• •••-02-02',
-    lat: 56.4632,
-    lng: 84.9578,
+    lat: 56.46345,
+    lng: 84.9577,
   },
 ]
 
 const HACKATHON_EVENT = {
   id: 'ev-hackathon',
   isHackathon: true,
-  shortTitle: 'Кейс-хакатон',
+  shortTitle: 'Кейс-чемпионат',
   carouselTitle: 'Кейс-чемпионат «Т2 Мобайл»',
   title: 'Кейс-чемпионат ООО «Т2 Мобайл»',
   heroTop: 'КЕЙС-ХАКАТОН',
@@ -222,74 +222,74 @@ const OTHER_EVENT_TEMPLATES = [
   {
     id: 'ev-main-tpu',
     shortTitle: 'Кино у ТПУ',
-    carouselTitle: 'Кинопоказ у Главного корпуса',
+    carouselTitle: 'Кинопоказ у сквера на Советской',
     title: 'Кинопоказ под открытым небом',
     heroTop: 'КИНО',
     heroBottom: 'ВЕЧЕР',
     lineup: 'ОРИГИНАЛ + СУБТИТРЫ · ПЛЕДЫ · ОБСУЖДЕНИЕ',
-    place: 'Главный корпус ТПУ',
-    address: 'пр. Ленина, 30',
+    place: 'Сквер у ТПУ',
+    address: 'ул. Советская, 78',
     time: 'Сегодня, 21:00',
     carouselTime: 'СЕГОДНЯ · 21:00',
     ageLimit: '16+',
     iconType: 'film',
     vibe: 'Пледы, чай и хорошее кино',
     description:
-      'Смотрим культовое кино в сквере у Главного корпуса ТПУ, потом обсуждаем финал с кофе.',
+      'Смотрим культовое кино рядом с корпусами ТПУ на Советской — Кирова, потом обсуждаем финал с кофе.',
     dressCode: 'Тёплая кофта',
     price: 'Бесплатно',
-    venueNote: 'Томск, пр. Ленина, 30 (сквер у Главного корпуса ТПУ)',
+    venueNote: 'Томск, ул. Советская, 78 (у сквера и пр. Кирова)',
     tags: ['кино', 'тпу', 'вечер'],
-    lat: 56.4654,
-    lng: 84.9524,
+    lat: 56.465236,
+    lng: 84.954045,
   },
   {
     id: 'ev-vershinina',
     shortTitle: 'Акустика',
-    carouselTitle: 'Акустик-джем на Вершинина',
+    carouselTitle: 'Акустик-джем на Пирогова',
     title: 'Акустик-джем в студгородке',
     heroTop: 'АКУСТИК',
     heroBottom: 'ДЖЕМ',
     lineup: 'ИНДИ-ГИТАРЫ · КВАРТИРНИК · ЧАЙ',
     place: 'Студгородок ТПУ',
-    address: 'ул. Вершинина, 46',
+    address: 'ул. Пирогова, 14',
     time: 'Сегодня, 20:00',
     carouselTime: 'СЕГОДНЯ · 20:00',
     ageLimit: '16+',
     iconType: 'music',
     vibe: 'Уютный вечер среди своих',
     description:
-      'Акустические каверы и авторские песни от студентов рядом с общежитиями на Вершинина.',
+      'Акустические каверы и авторские песни от студентов рядом со студгородком на Пирогова.',
     dressCode: 'Свободно',
     price: 'Бесплатно',
-    venueNote: 'Томск, ул. Вершинина, 46',
+    venueNote: 'Томск, ул. Пирогова, 14 (студгородок ТПУ)',
     tags: ['музыка', 'акустика', 'общаги'],
-    lat: 56.4618,
-    lng: 84.9592,
+    lat: 56.461994,
+    lng: 84.959596,
   },
   {
     id: 'ev-ntb',
     shortTitle: 'Настолки',
-    carouselTitle: 'Ночь настолок в НТБ ТПУ',
-    title: 'Вечер настольных игр у НТБ',
+    carouselTitle: 'Ночь настолок у ТПУ',
+    title: 'Вечер настольных игр у ТПУ',
     heroTop: 'НАСТОЛКИ',
     heroBottom: 'НОЧЬ',
     lineup: '40 ИГР · МАФИЯ · КОФЕ-ПОЙНТ',
-    place: 'Коворкинг у НТБ ТПУ',
-    address: 'ул. Белинского, 53а',
+    place: 'Коворкинг на Советской',
+    address: 'ул. Советская, 84',
     time: 'Сегодня, 19:00',
     carouselTime: 'СЕГОДНЯ · 19:00',
     ageLimit: '16+',
     iconType: 'sparkles',
     vibe: 'Собрать команду и сыграть',
     description:
-      'Игротека прямо рядом с библиотекой ТПУ и Бизнес-инкубатором. Можно приходить одному — найдётся стол.',
+      'Игротека в двух минутах от корпусов ТПУ и Бизнес-инкубатора. Можно приходить одному — найдётся стол.',
     dressCode: 'Свободно',
     price: 'Бесплатно',
-    venueNote: 'Томск, ул. Белинского, 53а',
+    venueNote: 'Томск, ул. Советская, 84',
     tags: ['настолки', 'игры', 'тпу'],
-    lat: 56.4626,
-    lng: 84.9542,
+    lat: 56.462337,
+    lng: 84.954045,
   },
 ]
 
@@ -504,6 +504,26 @@ function formatDistance() {
   return `${(randInt(2, 18) / 10).toFixed(1).replace('.', ',')} км`
 }
 
+const FRIEND_GEO_SLOTS = [
+  { lat: 56.4668, lng: 84.9569 },
+  { lat: 56.466, lng: 84.9537 },
+  { lat: 56.466, lng: 84.96 },
+  { lat: 56.4648, lng: 84.957 },
+  { lat: 56.464, lng: 84.954 },
+  { lat: 56.4642, lng: 84.9602 },
+  { lat: 56.4628, lng: 84.9554 },
+  { lat: 56.4628, lng: 84.9588 },
+]
+
+const DATING_GEO_SLOTS = [
+  { lat: 56.466, lng: 84.9542 },
+  { lat: 56.4663, lng: 84.9573 },
+  { lat: 56.4655, lng: 84.9598 },
+  { lat: 56.4634, lng: 84.9543 },
+  { lat: 56.4631, lng: 84.9604 },
+  { lat: 56.4622, lng: 84.9562 },
+]
+
 export function generateSessionData() {
   // Хакатон (Бизнес-инкубатор ТПУ, Белинского 51) и Лампочка (Кирова 5 стр 13) всегда на карте + 3 события в округе
   const surrounding = shuffle(OTHER_EVENT_TEMPLATES).slice(0, 3)
@@ -549,6 +569,8 @@ export function generateSessionData() {
     }
   })
 
+  const friendSlots = shuffle(FRIEND_GEO_SLOTS)
+
   const friends = shuffle(FRIEND_TEMPLATES).map((tpl, idx) => {
     const goesToEvent = idx % 2 === 0
     const event = goesToEvent ? pick(events) : null
@@ -557,14 +579,7 @@ export function generateSessionData() {
     const status = pick(FRIEND_STATUSES)
     const gradient = AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length]
     const online = event ? Math.random() > 0.15 : status.online
-
-    // Если друг идёт на событие — размещаем его чуть севернее/рядом в пределах видимой верхней зоны
-    const lat = event
-      ? Math.max(56.4642, Math.min(56.4676, event.lat + (Math.random() - 0.15) * 0.0016))
-      : Math.max(56.4642, tpl.lat)
-    const lng = event
-      ? Math.max(84.9528, Math.min(84.9584, event.lng + (Math.random() - 0.5) * 0.0016))
-      : tpl.lng
+    const slot = friendSlots[idx % friendSlots.length]
 
     return {
       id: `fr-${idx + 1}`,
@@ -572,8 +587,8 @@ export function generateSessionData() {
       shortName: tpl.shortName,
       initial: tpl.initial,
       gradient,
-      lat,
-      lng,
+      lat: slot.lat,
+      lng: slot.lng,
       mapBadge: event ? `${randInt(3, 14)} мин` : status.pill,
       locationText: event
         ? `${event.place} · ${event.shortTitle} · ${dist}`
@@ -597,10 +612,13 @@ export function generateSessionData() {
     }
   })
 
+  const datingSlots = shuffle(DATING_GEO_SLOTS)
+
   const regularDating = shuffle(DATING_TEMPLATES).map((tpl, idx) => {
     const event = events[idx % events.length]
     const dist = (randInt(2, 15) / 10).toFixed(1).replace('.', ',')
     const gradient = AVATAR_GRADIENTS[(idx + 2) % AVATAR_GRADIENTS.length]
+    const slot = datingSlots[idx % datingSlots.length]
 
     return {
       id: `dt-${idx + 1}`,
@@ -612,8 +630,8 @@ export function generateSessionData() {
       initial: tpl.name[0],
       photo: null,
       gradient,
-      lat: event.lat + (Math.random() - 0.5) * 0.0022,
-      lng: event.lng + (Math.random() - 0.5) * 0.0032,
+      lat: slot.lat,
+      lng: slot.lng,
       eventId: event.id,
       eventTitle: event.shortTitle,
       eventFullTitle: event.title,
