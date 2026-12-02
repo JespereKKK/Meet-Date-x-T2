@@ -47,28 +47,6 @@ function hexToWorldPixel(q, r, radius) {
   }
 }
 
-function worldPixelToHex(wx, wy, radius) {
-  const qf = ((SQRT3 / 3) * wx - (1 / 3) * wy) / radius
-  const rf = ((2 / 3) * wy) / radius
-  const xf = qf
-  const zf = rf
-  const yf = -xf - zf
-  let rx = Math.round(xf)
-  let ry = Math.round(yf)
-  let rz = Math.round(zf)
-  const xDiff = Math.abs(rx - xf)
-  const yDiff = Math.abs(ry - yf)
-  const zDiff = Math.abs(rz - zf)
-  if (xDiff > yDiff && xDiff > zDiff) {
-    rx = -ry - rz
-  } else if (yDiff > zDiff) {
-    ry = -rx - rz
-  } else {
-    rz = -rx - ry
-  }
-  return { q: rx, r: rz }
-}
-
 function buildHexPoints(cx, cy, r) {
   const pts = []
   for (let i = 0; i < 6; i++) {
@@ -79,13 +57,11 @@ function buildHexPoints(cx, cy, r) {
 }
 
 /** Проецирует маркеры строго по их географическим координатам (не смещаются при смене зума). */
-function projectGeoMarkers(items, zoom, originX, originY, gridAnchor) {
+function projectGeoMarkers(items, zoom, originX, originY) {
   return items.map((item) => {
     const worldPt = L.CRS.EPSG3857.latLngToPoint(L.latLng(item.lat, item.lng), zoom)
-    const hex = worldPixelToHex(worldPt.x - gridAnchor.x, worldPt.y - gridAnchor.y, HEX_RADIUS)
     return {
       item,
-      key: `${hex.q}:${hex.r}`,
       cx: worldPt.x - originX,
       cy: worldPt.y - originY,
     }
@@ -294,8 +270,8 @@ export default function MapWorkspace({
   }, [events, hotOnly, eventFilter, eventQuery])
 
   const placedEvents = useMemo(
-    () => projectGeoMarkers(visibleEvents, zoom, originX, originY, gridAnchor),
-    [visibleEvents, zoom, originX, originY, gridAnchor],
+    () => projectGeoMarkers(visibleEvents, zoom, originX, originY),
+    [visibleEvents, zoom, originX, originY],
   )
 
   // Фильтрация друзей и жёсткая привязка к геокоординатам
@@ -306,8 +282,8 @@ export default function MapWorkspace({
   }, [friends, friendQuery])
 
   const placedFriends = useMemo(
-    () => projectGeoMarkers(visibleFriends.slice(0, 6), zoom, originX, originY, gridAnchor),
-    [visibleFriends, zoom, originX, originY, gridAnchor],
+    () => projectGeoMarkers(visibleFriends.slice(0, 6), zoom, originX, originY),
+    [visibleFriends, zoom, originX, originY],
   )
 
   // Знакомства / участники события
@@ -365,33 +341,40 @@ export default function MapWorkspace({
   }, [datingProfiles, activeDatingEventId, activeEventForDating, datingFilter, skippedIds])
 
   const placedDating = useMemo(
-    () => projectGeoMarkers(datingList, zoom, originX, originY, gridAnchor),
-    [datingList, zoom, originX, originY, gridAnchor],
+    () => projectGeoMarkers(datingList, zoom, originX, originY),
+    [datingList, zoom, originX, originY],
   )
 
   const featuredPerson = placedDating[0]?.item || datingList[0] || datingProfiles[0]
 
-  // Подсветка активных сот
-  const activeHexMap = useMemo(() => {
-    const map = new Map()
+  // Цветные соты, отцентрованные строго по реальным координатам каждого адреса/маркера
+  const activeHexMarkers = useMemo(() => {
+    const r = HEX_RADIUS - 0.5
     if (mode === 'afisha') {
-      for (const entry of placedEvents) {
-        map.set(entry.key, {
-          kind: 'event',
-          crowdLevel: entry.item.crowdLevel,
-          item: entry.item,
-        })
-      }
-    } else if (mode === 'friends') {
-      for (const entry of placedFriends) {
-        map.set(entry.key, { kind: 'friend', item: entry.item })
-      }
-    } else if (mode === 'dating') {
-      for (const entry of placedDating) {
-        map.set(entry.key, { kind: 'dating', item: entry.item })
-      }
+      return placedEvents.map(({ item, cx, cy }) => ({
+        key: `hex-${item.id}`,
+        points: buildHexPoints(cx, cy, r),
+        fill: `url(#hex-grad-${item.crowdLevel})`,
+        stroke: item.hexStroke,
+        strokeWidth: item.isHackathon ? 2 : 1.75,
+      }))
     }
-    return map
+    if (mode === 'friends') {
+      return placedFriends.map(({ item, cx, cy }) => ({
+        key: `hex-${item.id}`,
+        points: buildHexPoints(cx, cy, r),
+        fill: 'url(#hex-grad-person)',
+        stroke: 'rgba(0, 191, 255, 0.62)',
+        strokeWidth: 1.5,
+      }))
+    }
+    return placedDating.map(({ item, cx, cy }) => ({
+      key: `hex-${item.id}`,
+      points: buildHexPoints(cx, cy, r),
+      fill: 'url(#hex-grad-person)',
+      stroke: item.isJury ? 'rgba(167, 252, 0, 0.85)' : 'rgba(255, 52, 149, 0.62)',
+      strokeWidth: item.isJury ? 1.8 : 1.5,
+    }))
   }, [mode, placedEvents, placedFriends, placedDating])
 
   // Точка «Моё местоположение» — на перекрёстке Усова — Белинского напротив входа в Б51
@@ -469,36 +452,27 @@ export default function MapWorkspace({
           </radialGradient>
         </defs>
 
-        {visibleHexCells.map((cell) => {
-          const active = activeHexMap.get(cell.key)
-          let fill = 'rgba(255, 255, 255, 0.008)'
-          let stroke = 'rgba(255, 255, 255, 0.14)'
-          let strokeWidth = 0.9
+        {visibleHexCells.map((cell) => (
+          <polygon
+            key={cell.key}
+            points={cell.points}
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.085)"
+            strokeWidth={0.8}
+          />
+        ))}
 
-          if (active?.kind === 'event') {
-            fill = `url(#hex-grad-${active.crowdLevel})`
-            stroke = active.item.hexStroke
-            strokeWidth = 1.9
-          } else if (active?.kind === 'friend') {
-            fill = 'url(#hex-grad-person)'
-            stroke = 'rgba(0, 191, 255, 0.58)'
-            strokeWidth = 1.4
-          } else if (active?.kind === 'dating') {
-            fill = 'url(#hex-grad-person)'
-            stroke = active.item.isJury ? 'rgba(167, 252, 0, 0.78)' : 'rgba(255, 52, 149, 0.58)'
-            strokeWidth = active.item.isJury ? 1.7 : 1.4
-          }
-
-          return (
+        {activeHexMarkers.map((cell) => (
+          <g key={cell.key}>
+            <polygon points={cell.points} fill="rgba(11, 13, 18, 0.72)" />
             <polygon
-              key={cell.key}
               points={cell.points}
-              fill={fill}
-              stroke={stroke}
-              strokeWidth={strokeWidth}
+              fill={cell.fill}
+              stroke={cell.stroke}
+              strokeWidth={cell.strokeWidth}
             />
-          )
-        })}
+          </g>
+        ))}
       </svg>
 
       {/* Синяя точка текущего пользователя на перекрёстке Усова — Белинского */}
