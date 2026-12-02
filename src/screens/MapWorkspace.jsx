@@ -136,12 +136,12 @@ export default function MapWorkspace({
   // Безопасная внутренняя зона карты для каждого режима (чтобы не перекрывать шапку и низ)
   const { safeTop, safeBottom } = useMemo(() => {
     if (mode === 'friends') {
-      return { safeTop: 150, safeBottom: 325 }
+      return { safeTop: 158, safeBottom: 345 }
     }
     if (mode === 'dating') {
-      return { safeTop: 155, safeBottom: 300 }
+      return { safeTop: 215, safeBottom: 318 }
     }
-    return { safeTop: 185, safeBottom: 245 }
+    return { safeTop: 192, safeBottom: 268 }
   }, [mode])
 
   const safeCells = useMemo(() => {
@@ -184,12 +184,19 @@ export default function MapWorkspace({
   }, [events, activeDatingEventId])
 
   const datingList = useMemo(() => {
-    if (activeDatingEventId) {
-      const matched = datingProfiles.filter((p) => p.eventId === activeDatingEventId)
-      return matched.length >= 4 ? matched.slice(0, 7) : datingProfiles.slice(0, 7)
+    const base = datingProfiles.slice(0, 6)
+    if (activeDatingEventId && activeEventForDating) {
+      return base.map((p) => ({
+        ...p,
+        eventId: activeEventForDating.id,
+        eventTitle: activeEventForDating.shortTitle,
+        eventFullTitle: activeEventForDating.title,
+        eventPlace: activeEventForDating.place,
+        eventTime: activeEventForDating.time.toLowerCase(),
+      }))
     }
-    return datingProfiles.slice(0, 7)
-  }, [datingProfiles, activeDatingEventId])
+    return base
+  }, [datingProfiles, activeDatingEventId, activeEventForDating])
 
   const placedDating = useMemo(() => {
     const chosen = pickSpacedCells(
@@ -321,14 +328,18 @@ export default function MapWorkspace({
 
       {mode === 'dating' && (
         <div
-          className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 w-[78%] h-[42%] rounded-[36px] border border-dashed border-white/25 pointer-events-none"
+          className="absolute rounded-[32px] border border-dashed border-white/25 pointer-events-none"
           style={{
+            top: 138,
+            bottom: 268,
+            left: '6%',
+            right: '6%',
             background:
-              'radial-gradient(circle at 50% 45%, rgba(255, 52, 149, 0.22) 0%, rgba(167, 252, 0, 0.08) 55%, transparent 80%)',
+              'radial-gradient(circle at 50% 50%, rgba(255, 52, 149, 0.22) 0%, rgba(167, 252, 0, 0.08) 55%, transparent 80%)',
           }}
         >
           {activeEventForDating && (
-            <div className="inline-flex items-center gap-1.5 m-3 px-2.5 py-1 rounded-full bg-black/80 border border-[#2A2A30] text-[10px]">
+            <div className="inline-flex items-center gap-1.5 m-3 px-3 py-1 rounded-full bg-black/85 border border-[#2A2A30] text-[10px]">
               <span className="font-display font-bold uppercase text-white">
                 {activeEventForDating.place}
               </span>
@@ -711,7 +722,7 @@ export default function MapWorkspace({
               <span className="text-[12px] text-[#8E8E96]">Все 24</span>
             </div>
 
-            <div className="max-h-[175px] overflow-y-auto space-y-2.5 pb-1 no-scrollbar">
+            <div className="max-h-[135px] overflow-y-auto space-y-2.5 pb-1 no-scrollbar">
               {friends.map((fr) => (
                 <div
                   key={`list-${fr.id}`}
