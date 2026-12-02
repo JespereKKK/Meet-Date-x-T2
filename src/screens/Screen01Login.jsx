@@ -2,11 +2,10 @@ import { Heart } from 'lucide-react'
 import { T2Logo } from '../components/T2Logo'
 
 // Экран 01 · Вход
-// По ТЗ все кнопки и карточки ведут сразу на главную карту (02 · Карта · Афиша).
+// Все кнопки и карточки ведут сразу на главную карту.
 export default function Screen01Login({ onEnterMap }) {
   return (
     <div className="relative flex flex-col justify-between w-full h-full bg-[#000000] text-white px-4 pt-4 pb-5 overflow-y-auto no-scrollbar">
-      {/* Атмосферное верхнее свечение */}
       <div
         className="absolute inset-x-0 top-0 h-72 pointer-events-none"
         style={{
@@ -16,7 +15,6 @@ export default function Screen01Login({ onEnterMap }) {
       />
 
       <div className="relative z-10">
-        {/* Шапка */}
         <div className="flex items-center justify-between mb-6">
           <T2Logo className="w-12 h-9" />
           <div className="px-3.5 py-1.5 rounded-full bg-[#141416] border border-[#2A2A30] text-[11px] font-display font-bold tracking-wider text-white">
@@ -24,7 +22,6 @@ export default function Screen01Login({ onEnterMap }) {
           </div>
         </div>
 
-        {/* Главный заголовок */}
         <h1 className="font-display font-black text-[34px] leading-[0.96] uppercase tracking-tight mb-3.5">
           ГОРОД,
           <br />
@@ -37,15 +34,12 @@ export default function Screen01Login({ onEnterMap }) {
           Афиша, друзья и знакомства на одной живой карте. Вся связь — на сети t2.
         </p>
 
-        {/* Бенто-сетка фич (кликабельна и ведёт на карту) */}
         <div className="grid grid-cols-2 gap-3 mb-5">
-          {/* Левая высокая карточка */}
           <button
             type="button"
-            onClick={onEnterMap}
+            onClick={() => onEnterMap('afisha', true)}
             className="relative rounded-[22px] bg-[#141416] border border-[#2A2A30] p-4 text-left flex flex-col justify-between min-h-[248px] overflow-hidden active:scale-[0.98] transition-transform cursor-pointer"
           >
-            {/* Мягкие градиентные пятна */}
             <div
               className="absolute -right-6 top-14 w-32 h-32 rounded-full blur-xl opacity-55 pointer-events-none"
               style={{ background: 'radial-gradient(circle, #00BFFF, transparent 70%)' }}
@@ -72,11 +66,10 @@ export default function Screen01Login({ onEnterMap }) {
             </p>
           </button>
 
-          {/* Правая колонка из двух карточек */}
           <div className="flex flex-col gap-3">
             <button
               type="button"
-              onClick={onEnterMap}
+              onClick={() => onEnterMap('friends', true)}
               className="rounded-[22px] bg-[#141416] border border-[#2A2A30] p-4 text-left flex flex-col justify-between flex-1 active:scale-[0.98] transition-transform cursor-pointer"
             >
               <p className="font-display font-extrabold text-[13px] leading-tight uppercase">
@@ -104,7 +97,7 @@ export default function Screen01Login({ onEnterMap }) {
 
             <button
               type="button"
-              onClick={onEnterMap}
+              onClick={() => onEnterMap('dating', true)}
               className="rounded-[22px] bg-[#FF3495] p-4 text-left flex flex-col justify-between flex-1 active:scale-[0.98] transition-transform cursor-pointer shadow-lg shadow-[#FF3495]/25"
             >
               <Heart className="w-6 h-6 text-white fill-white" />
@@ -118,11 +111,10 @@ export default function Screen01Login({ onEnterMap }) {
         </div>
       </div>
 
-      {/* Кнопки входа */}
       <div className="relative z-10 space-y-2.5">
         <button
           type="button"
-          onClick={onEnterMap}
+          onClick={() => onEnterMap('afisha', true)}
           className="w-full h-12 rounded-2xl bg-white text-black font-semibold text-[15px] active:scale-[0.99] transition-transform cursor-pointer"
         >
           Войти по номеру t2
@@ -130,7 +122,7 @@ export default function Screen01Login({ onEnterMap }) {
 
         <button
           type="button"
-          onClick={onEnterMap}
+          onClick={() => onEnterMap('afisha', false)}
           className="w-full h-12 rounded-2xl bg-transparent border border-[#2A2A30] hover:border-white/40 text-white font-semibold text-[15px] active:scale-[0.99] transition-all cursor-pointer"
         >
           Я не абонент t2

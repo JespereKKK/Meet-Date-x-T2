@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import {
   ArrowLeft,
   Battery,
   Calendar,
+  Check,
   Gift,
   MapPin,
   MessageSquare,
@@ -11,8 +13,19 @@ import {
 } from 'lucide-react'
 
 // Экран 05 · Профиль друга
-// Контракт: кликабельны «Назад/Закрыть» (onBack) и «Подарить ГБ или минуты» (onOpenGift).
-export default function Screen05Friend({ friend, onBack, onOpenGift }) {
+export default function Screen05Friend({
+  friend,
+  events = [],
+  onBack,
+  onOpenGift,
+  onCallFriend,
+  onChatFriend,
+  onInviteFriend,
+  onOpenEventById,
+}) {
+  const [showInvitePicker, setShowInvitePicker] = useState(false)
+  const [invitedEventId, setInvitedEventId] = useState(null)
+
   if (!friend) return null
 
   const handleGift = () => {
@@ -31,12 +44,11 @@ export default function Screen05Friend({ friend, onBack, onOpenGift }) {
 
   return (
     <div className="relative flex flex-col w-full h-full bg-[#0B0B0D] text-white overflow-hidden">
-      {/* Верхняя область с другом на фоне карты */}
+      {/* Верхняя область */}
       <div className="relative flex-1 flex flex-col overflow-hidden">
         <div className="absolute inset-0 opacity-30" style={{ background: friend.gradient }} />
         <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-[#0B0B0D]/55 to-[#0B0B0D]" />
 
-        {/* Кнопки назад / закрыть */}
         <div className="relative z-10 flex items-center justify-between px-4 pt-4">
           <button
             type="button"
@@ -56,7 +68,6 @@ export default function Screen05Friend({ friend, onBack, onOpenGift }) {
           </button>
         </div>
 
-        {/* Аватар и статус */}
         <div className="relative z-10 flex flex-col items-center px-4 mt-3">
           <div className="relative">
             <div
@@ -141,17 +152,25 @@ export default function Screen05Friend({ friend, onBack, onOpenGift }) {
           </div>
         </div>
 
-        {/* Сетка действий */}
+        {/* Все 4 кнопки действий кликабельные */}
         <div className="grid grid-cols-2 gap-2.5 mb-3.5">
-          <div className="rounded-2xl bg-white text-black p-3.5 flex flex-col justify-between min-h-[84px] cursor-default select-none">
+          <button
+            type="button"
+            onClick={() => onCallFriend?.(friend)}
+            className="rounded-2xl bg-white text-black p-3.5 flex flex-col justify-between min-h-[84px] text-left cursor-pointer active:scale-[0.98] transition-transform"
+          >
             <Phone className="w-5 h-5" />
             <span className="font-semibold text-[14px]">Позвонить</span>
-          </div>
+          </button>
 
-          <div className="rounded-2xl bg-[#1E1E22] border border-[#2A2A30] text-white p-3.5 flex flex-col justify-between min-h-[84px] cursor-default select-none">
+          <button
+            type="button"
+            onClick={() => onChatFriend?.(friend)}
+            className="rounded-2xl bg-[#1E1E22] border border-[#2A2A30] hover:border-white/30 text-white p-3.5 flex flex-col justify-between min-h-[84px] text-left cursor-pointer active:scale-[0.98] transition-all"
+          >
             <MessageSquare className="w-5 h-5 text-white/85" />
-            <span className="font-semibold text-[14px]">Написать SMS</span>
-          </div>
+            <span className="font-semibold text-[14px]">Написать</span>
+          </button>
 
           <button
             type="button"
@@ -162,15 +181,57 @@ export default function Screen05Friend({ friend, onBack, onOpenGift }) {
             <span className="font-semibold text-[13px] leading-tight">Подарить ГБ или минуты</span>
           </button>
 
-          <div className="rounded-2xl bg-[#1E1E22] border border-[#2A2A30] text-white p-3.5 flex flex-col justify-between min-h-[88px] cursor-default select-none">
-            <Calendar className="w-5 h-5 text-white/85" />
-            <span className="font-semibold text-[13px] leading-tight">Позвать на событие</span>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowInvitePicker((v) => !v)}
+            className={`rounded-2xl border p-3.5 flex flex-col justify-between min-h-[88px] text-left cursor-pointer active:scale-[0.98] transition-all ${
+              invitedEventId
+                ? 'bg-[#FF3495]/15 border-[#FF3495] text-white'
+                : 'bg-[#1E1E22] border-[#2A2A30] hover:border-white/30 text-white'
+            }`}
+          >
+            {invitedEventId ? (
+              <Check className="w-5 h-5 text-[#A7FC00]" />
+            ) : (
+              <Calendar className="w-5 h-5 text-white/85" />
+            )}
+            <span className="font-semibold text-[13px] leading-tight">
+              {invitedEventId ? 'Приглашение отправлено' : 'Позвать на событие'}
+            </span>
+          </button>
         </div>
 
-        {/* Блок события или статуса */}
+        {/* Быстрый выбор события для приглашения друга */}
+        {showInvitePicker && events.length > 0 && (
+          <div className="rounded-2xl bg-[#1E1E22] border border-[#FF3495]/50 p-3 mb-3 space-y-1.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#FF3495] mb-1">
+              Куда позвать {friend.shortName}?
+            </p>
+            {events.map((ev) => (
+              <button
+                key={ev.id}
+                type="button"
+                onClick={() => {
+                  setInvitedEventId(ev.id)
+                  setShowInvitePicker(false)
+                  onInviteFriend?.(friend, ev)
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-[#141416] hover:bg-[#25252B] flex items-center justify-between text-left cursor-pointer text-[12px]"
+              >
+                <span className="font-medium truncate pr-2">{ev.title}</span>
+                <span className="text-[10px] text-[#A7FC00] shrink-0">Позвать →</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Блок события (кликабельный — открывает карточку события) */}
         {friend.eventTitle ? (
-          <div className="rounded-2xl bg-[#1E1E22] border border-[#2A2A30] p-3 mb-3">
+          <button
+            type="button"
+            onClick={() => onOpenEventById?.(friend.goingToEventId)}
+            className="w-full rounded-2xl bg-[#1E1E22] border border-[#2A2A30] hover:border-white/30 p-3 mb-3 text-left cursor-pointer active:scale-[0.99] transition-all"
+          >
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-3 min-w-0">
                 <div
@@ -189,21 +250,21 @@ export default function Screen05Friend({ friend, onBack, onOpenGift }) {
                   </p>
                 </div>
               </div>
-              <span className="px-3.5 py-1.5 rounded-full bg-white text-black text-[12px] font-semibold shrink-0 cursor-default select-none">
-                Иду
+              <span className="px-3.5 py-1.5 rounded-full bg-white text-black text-[12px] font-semibold shrink-0">
+                Открыть
               </span>
             </div>
 
             <div className="flex items-center gap-2 mt-3">
-              <div className="flex-1 h-9 rounded-xl bg-white/10 border border-[#2A2A30] text-[11px] text-white/85 flex items-center justify-center gap-1.5 cursor-default select-none">
+              <div className="flex-1 h-9 rounded-xl bg-white/10 border border-[#2A2A30] text-[11px] text-white/85 flex items-center justify-center gap-1.5">
                 <Users className="w-3.5 h-3.5" />
                 {friend.eventOtherFriends} друзей уже там
               </div>
-              <div className="w-9 h-9 rounded-xl bg-[#1E1E22] border border-[#2A2A30] flex items-center justify-center text-[#8E8E96] cursor-default select-none">
+              <div className="w-9 h-9 rounded-xl bg-[#1E1E22] border border-[#2A2A30] flex items-center justify-center text-[#8E8E96]">
                 <MapPin className="w-4 h-4" />
               </div>
             </div>
-          </div>
+          </button>
         ) : (
           <div className="rounded-2xl bg-[#1E1E22]/70 border border-[#2A2A30]/70 p-4 mb-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#8E8E96] mb-1">

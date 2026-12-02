@@ -1,11 +1,11 @@
 import { Heart, Map, MessageSquare, User, Users } from 'lucide-react'
 
 const ITEMS = [
-  { id: 'afisha', label: 'Карта', icon: Map, clickable: true },
-  { id: 'friends', label: 'Друзья', icon: Users, clickable: true },
-  { id: 'dating', label: 'Знакомства', icon: Heart, clickable: true },
-  { id: 'chats', label: 'Чаты', icon: MessageSquare, clickable: false },
-  { id: 'profile', label: 'Профиль', icon: User, clickable: true },
+  { id: 'afisha', label: 'Карта', icon: Map },
+  { id: 'friends', label: 'Друзья', icon: Users },
+  { id: 'dating', label: 'Знакомства', icon: Heart },
+  { id: 'chats', label: 'Чаты', icon: MessageSquare },
+  { id: 'profile', label: 'Профиль', icon: User },
 ]
 
 export function TabBar({ activeTab, onSelectTab }) {
@@ -18,18 +18,6 @@ export function TabBar({ activeTab, onSelectTab }) {
         {ITEMS.map((item) => {
           const Icon = item.icon
           const isActive = activeTab === item.id
-
-          if (!item.clickable) {
-            return (
-              <div
-                key={item.id}
-                className="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[#5E5E66] cursor-default select-none"
-              >
-                <Icon className="w-[18px] h-[18px] mb-1 stroke-[1.8]" />
-                <span className="text-[10px] font-medium leading-none">{item.label}</span>
-              </div>
-            )
-          }
 
           return (
             <button

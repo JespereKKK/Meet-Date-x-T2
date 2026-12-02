@@ -1,23 +1,24 @@
+import annaPhoto from '../assets/jury/anna-zhdanova.jpg'
+import alexPhoto from '../assets/jury/alexander-krasnykh.jpg'
+
 // Единый контракт данных и генератор рандомных объектов для Meet&Date × t2
-// Второй разработчик может свободно расширять пулы и логику рандомизации,
-// сохраняя структуру возвращаемого объекта generateSessionData().
 
 export const CROWD_STYLES = {
   high: {
     label: 'Высокая',
-    bars: 4,
+    bars: 5,
     gradient: 'linear-gradient(135deg, #FF3495 0%, #6A1BFF 100%)',
-    glow: 'rgba(255, 52, 149, 0.55)',
+    glow: 'rgba(255, 52, 149, 0.58)',
     hexFill: 'rgba(255, 52, 149, 0.24)',
-    hexStroke: 'rgba(255, 52, 149, 0.72)',
+    hexStroke: 'rgba(255, 52, 149, 0.8)',
   },
   medium: {
     label: 'Выше среднего',
-    bars: 3,
+    bars: 4,
     gradient: 'linear-gradient(135deg, #FF8A3D 0%, #FF3495 100%)',
-    glow: 'rgba(255, 138, 61, 0.5)',
+    glow: 'rgba(255, 138, 61, 0.52)',
     hexFill: 'rgba(255, 138, 61, 0.22)',
-    hexStroke: 'rgba(255, 138, 61, 0.7)',
+    hexStroke: 'rgba(255, 138, 61, 0.76)',
   },
   moderate: {
     label: 'Средняя',
@@ -25,7 +26,7 @@ export const CROWD_STYLES = {
     gradient: 'linear-gradient(135deg, #00BFFF 0%, #1B2BFF 100%)',
     glow: 'rgba(0, 191, 255, 0.48)',
     hexFill: 'rgba(0, 191, 255, 0.2)',
-    hexStroke: 'rgba(0, 191, 255, 0.65)',
+    hexStroke: 'rgba(0, 191, 255, 0.7)',
   },
   low: {
     label: 'Камерная',
@@ -33,8 +34,17 @@ export const CROWD_STYLES = {
     gradient: 'linear-gradient(135deg, #A7FC00 0%, #00A37A 100%)',
     glow: 'rgba(167, 252, 0, 0.42)',
     hexFill: 'rgba(167, 252, 0, 0.18)',
-    hexStroke: 'rgba(167, 252, 0, 0.6)',
+    hexStroke: 'rgba(167, 252, 0, 0.65)',
   },
+}
+
+export function pluralize(n, forms) {
+  const abs = Math.abs(n) % 100
+  const mod = abs % 10
+  if (abs > 10 && abs < 20) return forms[2]
+  if (mod > 1 && mod < 5) return forms[1]
+  if (mod === 1) return forms[0]
+  return forms[2]
 }
 
 const AVATAR_GRADIENTS = [
@@ -48,27 +58,105 @@ const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #FF6B6B 0%, #FF2E93 100%)',
 ]
 
-const EVENT_TEMPLATES = [
+export const JURY_PARTICIPANTS = [
   {
-    id: 'ev-techno',
-    shortTitle: 'Техно-ночь',
-    title: 'Техно-ночь в Цехе',
-    heroTop: 'ТЕХНО',
-    heroBottom: 'НОЧЬ',
-    lineup: 'LINE-UP: NINA K · ROMA B2B LEV · ZHENYA',
-    place: 'Цех',
-    time: 'Сегодня, 23:00',
-    carouselTime: 'СЕГОДНЯ · 23:00',
-    ageLimit: '18+',
-    iconType: 'music',
-    vibe: 'Танцы до первого трамвая',
-    description:
-      'Пять часов техно в бывшем цехе: два танцпола, свет, дым и бар до последнего гостя. Дресс-код свободный, главное — удобная обувь.',
-    dressCode: 'Что угодно, кроме пуховика',
-    price: 'Вход 400 ₽',
-    venueNote: 'Вход со двора, код на двери',
-    tags: ['техно', 'танцы', 'ночь'],
+    id: 'jury-anna',
+    isJury: true,
+    name: 'Жданова Анна',
+    shortName: 'Анна',
+    age: 'Жюри',
+    role: 'Руководитель отделения, Бизнес-школа ТПУ',
+    distance: 'На площадке ТПУ',
+    initial: 'А',
+    photo: annaPhoto,
+    gradient: 'linear-gradient(135deg, #FF8A3D 0%, #FF3495 100%)',
+    eventId: 'ev-hackathon',
+    eventTitle: 'Кейс-чемпионат Т2',
+    eventFullTitle: 'Кейс-чемпионат ООО «Т2 Мобайл»',
+    eventPlace: 'Бизнес-школа ТПУ · ул. Усова, 7, стр. 6',
+    eventTime: 'сегодня, 14:00',
+    arrivalTime: 'на защите кейсов',
+    bio: 'Руководитель отделения управления бизнесом и инновациями Бизнес-школы ТПУ. Член жюри кейс-чемпионата: оцениваю исследование аудитории, человекоцентричность и продуктовую логику.',
+    tags: ['Жюри', 'Бизнес-школа ТПУ', 'Продукт', 'Gen Z'],
+    prompts: [
+      {
+        q: 'Что важно увидеть в решении',
+        a: 'Честное исследование реальных болей молодёжи и понятную ценность для человека.',
+      },
+      {
+        q: 'Главный вопрос командам',
+        a: 'Почему пользователь захочет вернуться в сервис на второй месяц?',
+      },
+    ],
+    matchScore: 99,
+    lastActive: 'на площадке',
+    sharedEvents: 4,
+    sharedFriends: 8,
+    phone: '+7 9•• •••-07-06',
   },
+  {
+    id: 'jury-alex',
+    isJury: true,
+    name: 'Александр Красных',
+    shortName: 'Александр',
+    age: 'Жюри',
+    role: 'Директор филиала Т2 в Томской области',
+    distance: 'На площадке ТПУ',
+    initial: 'А',
+    photo: alexPhoto,
+    gradient: 'linear-gradient(135deg, #FF3495 0%, #6A1BFF 100%)',
+    eventId: 'ev-hackathon',
+    eventTitle: 'Кейс-чемпионат Т2',
+    eventFullTitle: 'Кейс-чемпионат ООО «Т2 Мобайл»',
+    eventPlace: 'Бизнес-школа ТПУ · ул. Усова, 7, стр. 6',
+    eventTime: 'сегодня, 14:00',
+    arrivalTime: 'на защите кейсов',
+    bio: 'Директор Томского филиала ООО «Т2 Мобайл». Член жюри кейс-чемпионата: смотрю на реалистичность запуска, интеграцию в экосистему t2 и пользу для жителей Томска.',
+    tags: ['Жюри', 'Директор Т2 Томск', 'Другие правила', 'Телеком'],
+    prompts: [
+      {
+        q: 'Качество связи для Т2 — это…',
+        a: 'В первую очередь про людей, их задачи, привычки и доверие.',
+      },
+      {
+        q: 'Что цепляет на защите',
+        a: 'Когда команда приносит не просто слайды, а рабочий прототип с реальной экономикой.',
+      },
+    ],
+    matchScore: 99,
+    lastActive: 'на площадке',
+    sharedEvents: 5,
+    sharedFriends: 12,
+    phone: '+7 9•• •••-02-02',
+  },
+]
+
+const HACKATHON_EVENT = {
+  id: 'ev-hackathon',
+  isHackathon: true,
+  shortTitle: 'Кейс-чемпионат',
+  carouselTitle: 'Кейс-чемпионат «Т2 Мобайл»',
+  title: 'Кейс-чемпионат ООО «Т2 Мобайл»',
+  heroTop: 'КЕЙС',
+  heroBottom: 'Т2 × ТПУ',
+  lineup: 'GEN Z CHOICE · 2 ЭТАП · ТПУ',
+  place: 'Бизнес-школа ТПУ',
+  address: 'Томск, ул. Усова, 7, стр. 6',
+  time: 'Сегодня, 14:00',
+  carouselTime: 'СЕГОДНЯ · 14:00',
+  ageLimit: '16+',
+  iconType: 'trophy',
+  vibe: 'Другие правила. Новый уровень',
+  description:
+    'Защита решений 2-го этапа кейс-чемпионата ООО «Т2 Мобайл» на площадке Бизнес-школы ТПУ. Студенческие команды представляют цифровые продукты для поколения Z.',
+  dressCode: 'Smart casual / мерч команды',
+  price: 'Участники и гости',
+  venueNote: 'Томск, ул. Усова, д. 7, стр. 6 (Учебный корпус ТПУ № 7)',
+  tags: ['кейс-чемпионат', 't2', 'тпу'],
+  juryMembers: JURY_PARTICIPANTS,
+}
+
+const OTHER_EVENT_TEMPLATES = [
   {
     id: 'ev-standup',
     shortTitle: 'Стендап',
@@ -77,6 +165,7 @@ const EVENT_TEMPLATES = [
     heroBottom: 'ШОУ',
     lineup: 'ВЕДУТ: ТИМУР Б. · КАТЯ В. · СЕКРЕТНЫЙ ГОСТЬ',
     place: 'Бар Союз',
+    address: 'пр. Ленина, 85',
     time: 'Сегодня, 20:30',
     carouselTime: 'СЕГОДНЯ · 20:30',
     ageLimit: '18+',
@@ -97,6 +186,7 @@ const EVENT_TEMPLATES = [
     heroBottom: 'МАРКЕТ',
     lineup: '35 ЛОКАЛЬНЫХ БРЕНДОВ · ВИНИЛ · СТРИТФУД',
     place: 'Лофт Кластер',
+    address: 'ул. Советская, 44',
     time: 'Сегодня, 19:00',
     carouselTime: 'СЕГОДНЯ · 19:00',
     ageLimit: '16+',
@@ -116,15 +206,16 @@ const EVENT_TEMPLATES = [
     heroTop: 'КИНО',
     heroBottom: 'НОЧЬ',
     lineup: 'ОРИГИНАЛ + СУБТИТРЫ · ОБСУЖДЕНИЕ ПОСЛЕ',
-    place: 'Крыша Дом-2',
+    place: 'Крыша на Кирова',
+    address: 'пр. Кирова, 51а',
     time: 'Сегодня, 21:30',
     carouselTime: 'СЕГОДНЯ · 21:30',
     ageLimit: '16+',
     iconType: 'film',
     vibe: 'Пледы, чай, тишина',
     description:
-      'Смотрим культовое кино на крыше под открытым небом. После показа — короткое обсуждение для тех, кто не хочет расходиться.',
-    dressCode: 'Тепло: на крыше ветрено',
+      'Смотрим культовое кино под открытым небом. После показа — короткое обсуждение для тех, кто не хочет расходиться.',
+    dressCode: 'Тепло: вечером ветрено',
     price: 'Вход 350 ₽',
     venueNote: 'Лифт до 8-го, дальше лестница',
     tags: ['кино', 'крыша', 'вечер'],
@@ -136,7 +227,8 @@ const EVENT_TEMPLATES = [
     heroTop: 'АКУСТИК',
     heroBottom: 'ДЖЕМ',
     lineup: 'ИНДИ-СЕТ · ПЛЕДЫ · ГОРЯЧИЙ ЧАЙ НА ПРИЧАЛЕ',
-    place: 'Причал 4',
+    place: 'Набережная Томи',
+    address: 'Причал № 4',
     time: 'Сегодня, 20:00',
     carouselTime: 'СЕГОДНЯ · 20:00',
     ageLimit: '14+',
@@ -145,7 +237,7 @@ const EVENT_TEMPLATES = [
     description:
       'Гитары, инди и горячий чай на набережной. Можно сидеть на пледе и молчать — здесь за это не осудят.',
     dressCode: 'Тёплый свитер',
-    price: 'Донейшн',
+    price: 'Бесплатно',
     venueNote: 'Сбор у четвёртого причала',
     tags: ['акустика', 'набережная', 'чай'],
   },
@@ -157,6 +249,7 @@ const EVENT_TEMPLATES = [
     heroBottom: 'ДО УТРА',
     lineup: '50 ИГР · НАСТОЛЬНЫЙ ГИД · ПИЦЦА',
     place: 'Хобби-бар Кубик',
+    address: 'ул. Красноармейская, 101',
     time: 'Сегодня, 18:00',
     carouselTime: 'СЕГОДНЯ · 18:00',
     ageLimit: '16+',
@@ -177,6 +270,7 @@ const EVENT_TEMPLATES = [
     heroBottom: 'СВОП',
     lineup: 'ПЛАСТИНКИ · ОБМЕН · ЛОКАЛЬНЫЕ ДИДЖЕИ',
     place: 'Дом книги',
+    address: 'пр. Ленина, 97',
     time: 'Сегодня, 17:00',
     carouselTime: 'СЕГОДНЯ · 17:00',
     ageLimit: '12+',
@@ -190,64 +284,46 @@ const EVENT_TEMPLATES = [
     tags: ['винил', 'музыка', 'своп'],
   },
   {
-    id: 'ev-battle',
-    shortTitle: 'Баттл',
-    title: 'Стендап-баттл в Штабе',
-    heroTop: 'СТЕНДАП',
-    heroBottom: 'БАТТЛ',
-    lineup: '8 КОМИКОВ · 3 РАУНДА · ГОЛОСУЕТ ЗАЛ',
-    place: 'Клуб Штаб',
-    time: 'Сегодня, 21:00',
-    carouselTime: 'СЕГОДНЯ · 21:00',
-    ageLimit: '18+',
-    iconType: 'mic',
-    vibe: 'Жёстко, но смешно',
-    description:
-      'Восемь комиков, три раунда и зал, который решает, кто прошёл дальше. Без пощады, но с уважением.',
-    dressCode: 'Свободно',
-    price: 'Вход 500 ₽',
-    venueNote: 'Танцпол, стульев мало',
-    tags: ['стендап', 'баттл', 'клуб'],
-  },
-  {
     id: 'ev-quiz',
     shortTitle: 'Квиз',
-    title: 'Квиз про кино в Баре Кино',
+    title: 'Квиз про кино и музыку',
     heroTop: 'КИНО',
     heroBottom: 'КВИЗ',
     lineup: '6 РАУНДОВ · КОМАНДЫ ДО 6 · ПРИЗЫ',
     place: 'Бар Кино',
+    address: 'пер. Нахановича, 12',
     time: 'Сегодня, 19:30',
     carouselTime: 'СЕГОДНЯ · 19:30',
     ageLimit: '16+',
     iconType: 'film',
-    vibe: 'Проверить, кто тут киноман',
+    vibe: 'Проверить эрудицию',
     description:
-      'Шесть раундов про кино: от классики до мемов. Собирайте команду до шести человек — или приходите, вас посадят к кому-нибудь.',
+      'Шесть раундов про кино и музыку: от классики до мемов. Собирайте команду до шести человек — или приходите сами.',
     dressCode: 'Свободно',
     price: '300 ₽ с команды',
-    venueNote: 'Собирайте команду заранее',
+    venueNote: 'Сбор за 15 минут до старта',
     tags: ['квиз', 'кино', 'команда'],
   },
   {
-    id: 'ev-sunrise',
-    shortTitle: 'Рассвет',
-    title: 'Рассветный джем на Томи',
-    heroTop: 'РАССВЕТ',
-    heroBottom: 'ДЖЕМ',
-    lineup: 'ЭМБИЕНТ · ЧАЙ · ВСТРЕЧАЕМ СОЛНЦЕ',
-    place: 'Набережная Томи',
-    time: 'Завтра, 05:30',
-    carouselTime: 'ЗАВТРА · 05:30',
+    id: 'ev-techno',
+    shortTitle: 'Электроника',
+    title: 'Ночной лайв в Цехе',
+    heroTop: 'ЦЕХ',
+    heroBottom: 'ЛАЙВ',
+    lineup: 'LINE-UP: NINA K · ROMA B2B LEV · ZHENYA',
+    place: 'Цех',
+    address: 'ул. Вершинина, 46',
+    time: 'Сегодня, 23:00',
+    carouselTime: 'СЕГОДНЯ · 23:00',
     ageLimit: '18+',
     iconType: 'music',
-    vibe: 'Встретить рассвет не в кровати',
+    vibe: 'Свет, звук и танцпол',
     description:
-      'Эмбиент-сет, чай из термоса и рассвет над Томью. Для тех, кто не спал или наоборот проснулся ради этого.',
-    dressCode: 'Тёпло и удобно',
-    price: 'Бесплатно',
-    venueNote: 'Сбор у камня на набережной',
-    tags: ['рассвет', 'эмбиент', 'река'],
+      'Пять часов электронной музыки в бывшем цехе: два танцпола, свет и бар. Дресс-код свободный, главное — удобная обувь.',
+    dressCode: 'Свободно',
+    price: 'Вход 400 ₽',
+    venueNote: 'Вход со двора, ориентир — неон',
+    tags: ['музыка', 'танцы', 'ночь'],
   },
 ]
 
@@ -256,22 +332,22 @@ const FRIEND_TEMPLATES = [
     name: 'Аня Смирнова',
     shortName: 'Аня',
     initial: 'А',
-    bio: 'Снимает плёнку, таскает всех на маркеты и всегда знает, где лучший кофе в городе.',
+    bio: 'Снимает плёнку, таскает всех на маркеты и всегда знает, где лучший кофе в Томске.',
     interests: ['плёнка', 'маркеты', 'кофе'],
   },
   {
     name: 'Дима Волков',
     shortName: 'Дима',
     initial: 'Д',
-    bio: 'Живёт на техно, знает все бары Томска и умеет находить хороший звук даже в подвале.',
-    interests: ['техно', 'бары', 'ночь'],
+    bio: 'Знает все бары и площадки города, всегда с пауэрбанком и хорошим плейлистом.',
+    interests: ['музыка', 'бары', 'ночь'],
   },
   {
     name: 'Катя Орлова',
     shortName: 'Катя',
     initial: 'К',
     bio: 'Архитектор, любит крыши, тихие дворы и разговоры о том, как сделать город удобнее.',
-    interests: ['архитектура', 'крыши', 'вино'],
+    interests: ['архитектура', 'крыши', 'кино'],
   },
   {
     name: 'Саша Белов',
@@ -291,50 +367,22 @@ const FRIEND_TEMPLATES = [
     name: 'Лера Ким',
     shortName: 'Лера',
     initial: 'Л',
-    bio: 'Учится на дизайне, ищет компанию на кино и всегда готова обсудить финал.',
+    bio: 'Учится на дизайне в ТПУ, ищет компанию на кино и всегда готова обсудить финал.',
     interests: ['кино', 'дизайн', 'йога'],
   },
   {
     name: 'Никита Громов',
     shortName: 'Никита',
     initial: 'Н',
-    bio: 'Разработчик, выбирается из дома на джемы и иногда приносит на встречу свой синтезатор.',
+    bio: 'Разработчик, выбирается из дома на хакатоны и джемы, иногда приносит синтезатор.',
     interests: ['IT', 'музыка', 'вело'],
   },
   {
     name: 'Оля Титова',
     shortName: 'Оля',
     initial: 'О',
-    bio: 'SMM, знает все события города и умеет собрать компанию на что угодно за час.',
+    bio: 'SMM, знает все события Томска и умеет собрать компанию на что угодно за час.',
     interests: ['ивенты', 'танцы', 'книги'],
-  },
-  {
-    name: 'Влад Соколов',
-    shortName: 'Влад',
-    initial: 'В',
-    bio: 'Саунд-дизайнер, любит синты и ночные прогулки. Всегда с наушниками и термосом.',
-    interests: ['синты', 'электроника', 'ночь'],
-  },
-  {
-    name: 'Рита Морозова',
-    shortName: 'Рита',
-    initial: 'Р',
-    bio: 'Иллюстратор, рисует стикеры и ходит на маркеты за вдохновением и странными брошками.',
-    interests: ['скетчи', 'маркеты', 'аниме'],
-  },
-  {
-    name: 'Егор Лебедев',
-    shortName: 'Егор',
-    initial: 'Е',
-    bio: 'Бариста, играет в квизы и слушает инди. Считает, что идеальный вечер — это музыка и разговор.',
-    interests: ['кофе', 'инди', 'квизы'],
-  },
-  {
-    name: 'Даня Крылов',
-    shortName: 'Даня',
-    initial: 'Д',
-    bio: 'Аналитик, любит вело и путешествия. Может собрать маршрут на выходные за пять минут.',
-    interests: ['вело', 'квизы', 'путешествия'],
   },
 ]
 
@@ -347,7 +395,7 @@ const FRIEND_STATUSES = [
   },
   {
     pill: 'в пути',
-    loc: 'В пути на встречу',
+    loc: 'В пути по пр. Ленина',
     note: 'Едет через центр, отвечает на сообщения.',
     online: true,
   },
@@ -359,7 +407,7 @@ const FRIEND_STATUSES = [
   },
   {
     pill: 'учёба',
-    loc: 'В кампусе · учится',
+    loc: 'В кампусе ТПУ · учится',
     note: 'До 18:00 на парах, потом свободен.',
     online: true,
   },
@@ -371,7 +419,7 @@ const FRIEND_STATUSES = [
   },
   {
     pill: 'работа',
-    loc: 'На работе · до 20:00',
+    loc: 'На смене · до 20:00',
     note: 'Закрывает задачи, вечером свободен.',
     online: true,
   },
@@ -382,10 +430,10 @@ const DATING_TEMPLATES = [
     name: 'Маша',
     age: 24,
     role: 'Дизайнер',
-    bio: 'Люблю техно, кино на языке оригинала и утренние пробежки по набережной. Ищу компанию на концерты.',
+    bio: 'Люблю техно, кино на языке оригинала и утренние пробежки по набережной Томи. Ищу компанию на события.',
     tags: ['Техно', 'Кино', 'Бег', 'Дизайн'],
     prompts: [
-      { q: 'Идеальный вечер — это…', a: 'Сначала шумный концерт, потом тихая шаверма на набережной.' },
+      { q: 'Идеальный вечер — это…', a: 'Сначала шумный концерт, потом прогулка по набережной.' },
       { q: 'Мой трек на повторе', a: 'Что-то из раннего Burial, когда хочется тишины.' },
     ],
   },
@@ -396,7 +444,7 @@ const DATING_TEMPLATES = [
     bio: 'Собираю плёночные кадры, люблю виниловые маркеты и кофе в тихих дворах. Легко срываюсь на вечерние события.',
     tags: ['Плёнка', 'Маркет', 'Кофе', 'Арт'],
     prompts: [
-      { q: 'Лучшее место в Томске', a: 'Крыша, куда мы однажды залезли без спроса.' },
+      { q: 'Лучшее место в Томске', a: 'Лагерный сад на закате или деревянные улочки центра.' },
       { q: 'Что взять на встречу', a: 'Плёнку, если у тебя есть. Если нет — просто себя.' },
     ],
   },
@@ -404,33 +452,22 @@ const DATING_TEMPLATES = [
     name: 'Никита',
     age: 23,
     role: 'Разработчик',
-    bio: 'После работы выбираюсь на стендап или джемы. Не люблю долгие переписки — проще увидеться на месте.',
-    tags: ['Стендап', 'IT', 'Музыка', 'Настолки'],
+    bio: 'После работы выбираюсь на хакатоны, стендап или джемы. Не люблю долгие переписки — проще увидеться на месте.',
+    tags: ['IT', 'Стендап', 'Музыка', 'Настолки'],
     prompts: [
-      { q: 'Самый неловкий момент на свидании', a: 'Когда оба достали телефон, чтобы проверить, кто же был прав.' },
-      { q: 'Без чего не выхожу из дома', a: 'Без шутки, которую некому рассказать.' },
-    ],
-  },
-  {
-    name: 'Влад',
-    age: 25,
-    role: 'Саунд-дизайнер',
-    bio: 'Ищу того, с кем можно обсудить сет после концерта и пойти за ночной шавермой. Позитивный и без пафоса.',
-    tags: ['Электроника', 'Синты', 'Кино', 'Ночь'],
-    prompts: [
-      { q: 'Мой красный флаг', a: 'Начинаю рассказывать про синты, когда нервничаю.' },
-      { q: 'Идеальное первое свидание', a: 'Пластиночный магазин, кофе и спорить, какой альбом лучше.' },
+      { q: 'Самый неловкий момент', a: 'Когда оба достали телефон, чтобы проверить, кто прав.' },
+      { q: 'Без чего не выхожу из дома', a: 'Без ноутбука и шутки, которую некому рассказать.' },
     ],
   },
   {
     name: 'Оля',
     age: 22,
     role: 'SMM и ивенты',
-    bio: 'Знаю все секретные крыши города. Открыта к новым знакомствам перед сегодняшней тусовкой.',
+    bio: 'Знаю все открытые площадки города. Открыта к новым знакомствам и совместным походам на мероприятия.',
     tags: ['Ивенты', 'Йога', 'Танцы', 'Книги'],
     prompts: [
-      { q: 'Что я говорю, когда нервничаю', a: '«А вы были на этом событии?» — дальше обычно само идёт.' },
-      { q: 'Идеальный вечер — это…', a: 'Танцы до трёх, а утром — йога и смеяться над собой.' },
+      { q: 'Что я говорю, когда нервничаю', a: '«А вы уже были на этом событии?» — дальше само идёт.' },
+      { q: 'Идеальный вечер — это…', a: 'Маркет или кейс-шоу, а потом тёплый ужин с друзьями.' },
     ],
   },
   {
@@ -452,7 +489,7 @@ const DATING_TEMPLATES = [
     tags: ['Скетчи', 'Кино', 'Маркет', 'Музыка'],
     prompts: [
       { q: 'Что взять на встречу', a: 'Маркер. Буду рисовать тебя на салфетке.' },
-      { q: 'Идеальный вечер — это…', a: 'Маркет, где ничего не купила, но познакомилась с тремя людьми.' },
+      { q: 'Идеальный вечер — это…', a: 'Маркет, где ничего не купила, но познакомилась с людьми.' },
     ],
   },
   {
@@ -460,54 +497,21 @@ const DATING_TEMPLATES = [
     age: 23,
     role: 'Продакт-аналитик',
     bio: 'Выбираюсь развеяться после спринтов. За живое общение вместо бесконечных свайпов.',
-    tags: ['Техно', 'Вело', 'Квизы', 'Путешествия'],
+    tags: ['Продукт', 'Вело', 'Квизы', 'Путешествия'],
     prompts: [
       { q: 'Без чего не выхожу из дома', a: 'Без плана Б. Но с планом А обычно веселее.' },
-      { q: 'Самый неловкий момент на свидании', a: 'Когда оба поняли, что пришли не в тот бар.' },
+      { q: 'Идеальная встреча', a: 'Пойматься на одном событии и обсудить его за кофе.' },
     ],
   },
   {
     name: 'Соня',
     age: 22,
     role: 'Фотограф',
-    bio: 'Снимаю людей на плёнку и на цифру. Люблю длинные прогулки и короткие разговоры.',
+    bio: 'Снимаю людей на плёнку и на цифру. Люблю длинные прогулки по набережной и короткие разговоры.',
     tags: ['Фото', 'Плёнка', 'Прогулки', 'Кофе'],
     prompts: [
       { q: 'Идеальное первое свидание', a: 'Прогулка без маршрута и камера в кармане.' },
       { q: 'Мой красный флаг', a: 'Прошу переснять кадр ещё двадцать раз.' },
-    ],
-  },
-  {
-    name: 'Артём',
-    age: 25,
-    role: 'Инженер',
-    bio: 'Собираю велосипед, хожу на квизы и иногда играю на гитаре. Ценю людей, которые не боятся молчать.',
-    tags: ['Вело', 'Квизы', 'Гитара', 'Походы'],
-    prompts: [
-      { q: 'Что я говорю, когда нервничаю', a: 'Начинаю объяснять, как работает подвеска велосипеда.' },
-      { q: 'Лучшее место в Томске', a: 'Любая точка, где видно воду.' },
-    ],
-  },
-  {
-    name: 'Полина',
-    age: 21,
-    role: 'Журналистка',
-    bio: 'Пишу про город и людей. Люблю стендап, книжные и разговоры до утра.',
-    tags: ['Тексты', 'Стендап', 'Книги', 'Кино'],
-    prompts: [
-      { q: 'Идеальный вечер — это…', a: 'Стендап, где смеёшься так, что потом болит лицо.' },
-      { q: 'Без чего не выхожу из дома', a: 'Без блокнота. Вдруг случится что-то, о чём надо написать.' },
-    ],
-  },
-  {
-    name: 'Марк',
-    age: 24,
-    role: 'Продюсер',
-    bio: 'Делаю события и хожу на чужие. Люблю музыку, людей и когда всё идёт не по сценарию.',
-    tags: ['Музыка', 'События', 'Ночь', 'Бар'],
-    prompts: [
-      { q: 'Мой трек на повторе', a: 'Что-то, под что хочется идти по городу пешком.' },
-      { q: 'Идеальное первое свидание', a: 'Прийти на событие и уйти с него вдвоём раньше всех.' },
     ],
   },
 ]
@@ -541,14 +545,17 @@ function formatDistance() {
 }
 
 export function generateSessionData() {
+  // Хакатон всегда среди 5 событий на карте + 4 случайных других ивента
+  const others = shuffle(OTHER_EVENT_TEMPLATES).slice(0, 4)
+  const chosenTemplates = shuffle([HACKATHON_EVENT, ...others])
   const crowdPool = shuffle(['high', 'high', 'medium', 'moderate', 'low'])
-  const shuffledEvents = shuffle(EVENT_TEMPLATES).slice(0, 5)
 
-  const events = shuffledEvents.map((tpl, idx) => {
-    const crowdLevel = crowdPool[idx]
+  const events = chosenTemplates.map((tpl, idx) => {
+    const crowdLevel = tpl.isHackathon ? 'high' : crowdPool[idx]
     const style = CROWD_STYLES[crowdLevel]
-    const attendeesCount =
-      crowdLevel === 'high'
+    const attendeesCount = tpl.isHackathon
+      ? randInt(1120, 1480)
+      : crowdLevel === 'high'
         ? randInt(1050, 1850)
         : crowdLevel === 'medium'
           ? randInt(550, 950)
@@ -556,97 +563,99 @@ export function generateSessionData() {
             ? randInt(280, 490)
             : randInt(110, 260)
 
-    const dist = (randInt(4, 29) / 10).toFixed(1).replace('.', ',')
+    const dist = tpl.isHackathon ? '0,6' : (randInt(4, 29) / 10).toFixed(1).replace('.', ',')
 
     return {
       ...tpl,
       crowdLevel,
       crowdLabel: style.label,
       crowdBars: style.bars,
-      gradient: style.gradient,
-      glow: style.glow,
-      hexFill: style.hexFill,
-      hexStroke: style.hexStroke,
+      gradient: tpl.isHackathon ? CROWD_STYLES.high.gradient : style.gradient,
+      glow: tpl.isHackathon ? CROWD_STYLES.high.glow : style.glow,
+      hexFill: tpl.isHackathon ? CROWD_STYLES.high.hexFill : style.hexFill,
+      hexStroke: tpl.isHackathon ? CROWD_STYLES.high.hexStroke : style.hexStroke,
       attendeesCount,
       attendeesLabel: formatCountLabel(attendeesCount),
       distance: `${dist} км`,
       friendsCount: randInt(3, 14),
-      datingCount: randInt(18, 46),
-      friendsAvatars: shuffle(['А', 'К', 'М', 'Д', 'С', 'Л', 'Н', 'О']).slice(0, 3),
+      datingCount: randInt(22, 46),
+      friendsAvatars: shuffle(['А', 'К', 'М', 'Д', 'С', 'Л']).slice(0, 3),
     }
   })
 
-  const friends = shuffle(FRIEND_TEMPLATES)
-    .slice(0, 8)
-    .map((tpl, idx) => {
-      const goesToEvent = idx % 2 === 0
-      const event = goesToEvent ? pick(events) : null
-      const dist = formatDistance()
-      const batteryLevel = randInt(12, 96)
-      const status = pick(FRIEND_STATUSES)
-      const gradient = AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length]
-      const online = event ? Math.random() > 0.15 : status.online
+  const friends = shuffle(FRIEND_TEMPLATES).map((tpl, idx) => {
+    const goesToEvent = idx % 2 === 0
+    const event = goesToEvent ? pick(events) : null
+    const dist = formatDistance()
+    const batteryLevel = randInt(15, 96)
+    const status = pick(FRIEND_STATUSES)
+    const gradient = AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length]
+    const online = event ? Math.random() > 0.15 : status.online
 
-      return {
-        id: `fr-${idx + 1}`,
-        name: tpl.name,
-        shortName: tpl.shortName,
-        initial: tpl.initial,
-        gradient,
-        mapBadge: event ? `${randInt(3, 18)} мин` : status.pill,
-        locationText: event
-          ? `${event.place} · ${event.shortTitle} · ${dist}`
-          : `${status.loc} · ${dist}`,
-        isOnline: online,
-        battery: `${batteryLevel}%`,
-        batteryLevel,
-        goingToEventId: event ? event.id : null,
-        eventTitle: event ? event.title : null,
-        eventTime: event ? pick(['Сейчас · до 03:00', 'Сейчас · до 02:00', 'Уже там · до конца']) : null,
-        eventGradient: event ? event.gradient : null,
-        eventOtherFriends: event ? randInt(4, 12) : 0,
-        friendsSince: `Друзья с ${pick(['января', 'марта', 'мая', 'сентября', 'ноября'])} 2026`,
-        sharedEventsCount: randInt(2, 11),
-        commonFriends: randInt(2, 18),
-        phone: `+7 9•• •••-${randInt(10, 99)}-${randInt(10, 99)}`,
-        bio: tpl.bio,
-        interests: tpl.interests,
-        statusNote: event ? null : status.note,
-        lastSeen: event ? 'на событии' : online ? 'онлайн' : pick(['5 мин назад', '18 мин назад', '1 ч назад']),
-      }
-    })
+    return {
+      id: `fr-${idx + 1}`,
+      name: tpl.name,
+      shortName: tpl.shortName,
+      initial: tpl.initial,
+      gradient,
+      mapBadge: event ? `${randInt(3, 18)} мин` : status.pill,
+      locationText: event
+        ? `${event.place} · ${event.shortTitle} · ${dist}`
+        : `${status.loc} · ${dist}`,
+      isOnline: online,
+      battery: `${batteryLevel}%`,
+      batteryLevel,
+      goingToEventId: event ? event.id : null,
+      eventTitle: event ? event.title : null,
+      eventTime: event ? pick(['Сейчас · до 21:00', 'Сейчас · до 23:00', 'Уже там']) : null,
+      eventGradient: event ? event.gradient : null,
+      eventOtherFriends: event ? randInt(4, 12) : 0,
+      friendsSince: `Друзья с ${pick(['января', 'марта', 'мая', 'сентября', 'ноября'])} 2026`,
+      sharedEventsCount: randInt(2, 11),
+      commonFriends: randInt(2, 18),
+      phone: `+7 9•• •••-${randInt(10, 99)}-${randInt(10, 99)}`,
+      bio: tpl.bio,
+      interests: tpl.interests,
+      statusNote: event ? null : status.note,
+      lastSeen: event ? 'на событии' : online ? 'онлайн' : pick(['5 мин назад', '18 мин назад', '1 ч назад']),
+    }
+  })
 
-  const datingProfiles = shuffle(DATING_TEMPLATES)
-    .slice(0, 10)
-    .map((tpl, idx) => {
-      const event = pick(events)
-      const dist = (randInt(3, 25) / 10).toFixed(1).replace('.', ',')
-      const gradient = AVATAR_GRADIENTS[(idx + 2) % AVATAR_GRADIENTS.length]
+  const regularDating = shuffle(DATING_TEMPLATES).map((tpl, idx) => {
+    const nonHackEvents = events.filter((e) => !e.isHackathon)
+    const event = pick(nonHackEvents.length ? nonHackEvents : events)
+    const dist = (randInt(3, 25) / 10).toFixed(1).replace('.', ',')
+    const gradient = AVATAR_GRADIENTS[(idx + 2) % AVATAR_GRADIENTS.length]
 
-      return {
-        id: `dt-${idx + 1}`,
-        name: tpl.name,
-        age: tpl.age,
-        role: tpl.role,
-        distance: `${dist} км от вас`,
-        initial: tpl.name[0],
-        gradient,
-        eventId: event.id,
-        eventTitle: event.shortTitle,
-        eventFullTitle: event.title,
-        eventPlace: event.place,
-        eventTime: event.time.toLowerCase(),
-        arrivalTime: `будет к ${pick(['21:30', '22:00', '22:30', '23:00', '23:30'])}`,
-        bio: tpl.bio,
-        tags: tpl.tags,
-        prompts: tpl.prompts,
-        matchScore: randInt(78, 98),
-        lastActive: pick(['была 5 мин назад', 'был 12 мин назад', 'онлайн', 'была час назад']),
-        sharedEvents: randInt(1, 5),
-        sharedFriends: randInt(0, 4),
-        phone: `+7 9•• •••-${randInt(10, 99)}-${randInt(10, 99)}`,
-      }
-    })
+    return {
+      id: `dt-${idx + 1}`,
+      isJury: false,
+      name: tpl.name,
+      age: tpl.age,
+      role: tpl.role,
+      distance: `${dist} км от вас`,
+      initial: tpl.name[0],
+      photo: null,
+      gradient,
+      eventId: event.id,
+      eventTitle: event.shortTitle,
+      eventFullTitle: event.title,
+      eventPlace: event.place,
+      eventTime: event.time.toLowerCase(),
+      arrivalTime: `будет к ${pick(['19:30', '20:30', '21:30', '22:00'])}`,
+      bio: tpl.bio,
+      tags: tpl.tags,
+      prompts: tpl.prompts,
+      matchScore: randInt(78, 97),
+      lastActive: pick(['была 5 мин назад', 'был 12 мин назад', 'онлайн', 'была час назад']),
+      sharedEvents: randInt(1, 5),
+      sharedFriends: randInt(0, 4),
+      phone: `+7 9•• •••-${randInt(10, 99)}-${randInt(10, 99)}`,
+    }
+  })
+
+  // Жданова Анна и Александр Красных всегда привязаны к Хакатону
+  const datingProfiles = [...JURY_PARTICIPANTS, ...regularDating]
 
   return { events, friends, datingProfiles }
 }
